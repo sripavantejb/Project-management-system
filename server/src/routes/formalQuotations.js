@@ -222,6 +222,7 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const filter = tenantFilter(req, {})
+    if (req.query.projectId) filter.projectId = req.query.projectId
     if (req.query.status && req.query.status !== 'all') {
       filter.status = req.query.status
     }

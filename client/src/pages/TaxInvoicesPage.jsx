@@ -107,11 +107,12 @@ function SectionTitle({ children }) {
   )
 }
 
-export function TaxInvoicesPage() {
+export function TaxInvoicesPage({ projectId = null } = {}) {
   const tenant = useAuthStore((s) => s.tenant)
   const qc = useQueryClient()
   const [selectedId, setSelectedId] = useState('')
   const [draft, setDraft] = useState(null)
+  const scoped = !!projectId
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -120,8 +121,13 @@ export function TaxInvoicesPage() {
   }, [])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['tax-invoices'],
-    queryFn: () => api('/tax-invoices'),
+    queryKey: ['tax-invoices', projectId || 'all'],
+    queryFn: () =>
+      api(
+        projectId
+          ? `/tax-invoices?projectId=${encodeURIComponent(projectId)}`
+          : '/tax-invoices',
+      ),
   })
   const invoices = data?.invoices || []
 
@@ -159,6 +165,7 @@ export function TaxInvoicesPage() {
         body: JSON.stringify({
           invoiceNumber: `CAPL-${n}`,
           items: [{ ...EMPTY_LINE }],
+          ...(projectId ? { projectId } : {}),
         }),
       })
     },
@@ -177,6 +184,7 @@ export function TaxInvoicesPage() {
         body: JSON.stringify({
           ...draft,
           items: recalcItems(draft.items),
+          ...(projectId ? { projectId } : {}),
         }),
       }),
     onSuccess: () => {
@@ -234,19 +242,23 @@ export function TaxInvoicesPage() {
     <div className="min-h-full bg-[var(--bg-canvas)] print:bg-white">
       <div className="mx-auto max-w-[1800px] p-4 md:p-6 lg:p-8 print:p-0">
         <div className="mb-5 flex flex-wrap items-center gap-3 print:hidden">
-          <Link
-            to="/billing"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:text-primary"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Billing
-          </Link>
+          {!scoped ? (
+            <Link
+              to="/billing"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:text-primary"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Billing
+            </Link>
+          ) : null}
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] font-semibold text-primary">
               Tax invoices
             </h1>
             <p className="text-[13px] text-secondary">
-              Customize on the left — invoice generates live on the right
+              {scoped
+                ? 'Project invoices — customize on the left, live preview on the right'
+                : 'Customize on the left — invoice generates live on the right'}
             </p>
           </div>
           <Button

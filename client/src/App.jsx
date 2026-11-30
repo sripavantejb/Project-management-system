@@ -120,6 +120,16 @@ function ProjectBoqRedirect() {
   return <Navigate to={`/boq/${id}`} replace />
 }
 
+function ProjectTaxInvoices() {
+  const { id } = useParams()
+  return <TaxInvoicesPage projectId={id} />
+}
+
+function ProjectFormalQuotations() {
+  const { id } = useParams()
+  return <FormalQuotationsPage projectId={id} />
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -324,6 +334,22 @@ export default function App() {
               <Route
                 path="files"
                 element={<ProjectFiles />}
+              />
+              <Route
+                path="quotations"
+                element={
+                  <CapabilityGate capability="billing">
+                    <ProjectFormalQuotations />
+                  </CapabilityGate>
+                }
+              />
+              <Route
+                path="tax-invoices"
+                element={
+                  <CapabilityGate capability="billing">
+                    <ProjectTaxInvoices />
+                  </CapabilityGate>
+                }
               />
               <Route path="boq" element={<ProjectBoqRedirect />} />
               <Route

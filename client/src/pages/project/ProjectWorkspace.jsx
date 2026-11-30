@@ -14,6 +14,8 @@ import {
   Truck,
   Mail,
   MessageCircle,
+  FileText,
+  ScrollText,
 } from 'lucide-react'
 import { api, useAuthStore } from '../../lib/api'
 import { Button, Modal, Skeleton, toast } from '../../components/ui'
@@ -32,6 +34,8 @@ const MAIN_TABS = [
   { to: 'site', label: 'Site', icon: Camera, capability: 'site' },
   { to: 'notes', label: 'Notes', icon: StickyNote, capability: 'overview' },
   { to: 'files', label: 'Drawings', icon: FileImage, capability: 'files' },
+  { to: 'quotations', label: 'Quotations', icon: ScrollText, capability: 'quotations' },
+  { to: 'tax-invoices', label: 'Tax invoices', icon: FileText, capability: 'taxInvoices' },
   { to: 'team', label: 'Team', icon: Users, capability: 'team' },
 ]
 

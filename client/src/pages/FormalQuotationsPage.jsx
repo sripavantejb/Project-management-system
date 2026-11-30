@@ -149,11 +149,12 @@ function SectionTitle({ children }) {
   )
 }
 
-export function FormalQuotationsPage() {
+export function FormalQuotationsPage({ projectId = null } = {}) {
   const tenant = useAuthStore((s) => s.tenant)
   const qc = useQueryClient()
   const [selectedId, setSelectedId] = useState('')
   const [draft, setDraft] = useState(null)
+  const scoped = !!projectId
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -162,8 +163,13 @@ export function FormalQuotationsPage() {
   }, [])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['formal-quotations'],
-    queryFn: () => api('/formal-quotations'),
+    queryKey: ['formal-quotations', projectId || 'all'],
+    queryFn: () =>
+      api(
+        projectId
+          ? `/formal-quotations?projectId=${encodeURIComponent(projectId)}`
+          : '/formal-quotations',
+      ),
   })
   const quotations = data?.quotations || []
 
@@ -212,6 +218,7 @@ export function FormalQuotationsPage() {
               items: [{ ...EMPTY_LINE }],
             },
           ],
+          ...(projectId ? { projectId } : {}),
         }),
       })
     },
@@ -227,7 +234,10 @@ export function FormalQuotationsPage() {
     mutationFn: () =>
       api(`/formal-quotations/${selectedId}`, {
         method: 'PATCH',
-        body: JSON.stringify(computePreview(draft)),
+        body: JSON.stringify({
+          ...computePreview(draft),
+          ...(projectId ? { projectId } : {}),
+        }),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['formal-quotations'] })
@@ -297,19 +307,23 @@ export function FormalQuotationsPage() {
     <div className="min-h-full bg-[var(--bg-canvas)] print:bg-white">
       <div className="mx-auto max-w-[1800px] p-4 md:p-6 lg:p-8 print:p-0">
         <div className="mb-5 flex flex-wrap items-center gap-3 print:hidden">
-          <Link
-            to="/billing"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:text-primary"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Billing
-          </Link>
+          {!scoped ? (
+            <Link
+              to="/billing"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary hover:text-primary"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Billing
+            </Link>
+          ) : null}
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] font-semibold text-primary">
               Formal quotations
             </h1>
             <p className="text-[13px] text-secondary">
-              Customize on the left — quotation generates live on the right
+              {scoped
+                ? 'Project quotations — customize on the left, live preview on the right'
+                : 'Customize on the left — quotation generates live on the right'}
             </p>
           </div>
           <Button

@@ -189,6 +189,8 @@ export function capabilitiesForUser(user, tenant = null) {
         site: false,
         files: false,
         team: false,
+        taxInvoices: false,
+        quotations: false,
       },
     }
   }
@@ -236,6 +238,8 @@ export function capabilitiesForUser(user, tenant = null) {
       site: !!permissions.site,
       files: true,
       team: !!permissions['projects.manage'],
+      taxInvoices: !!permissions.finance,
+      quotations: !!permissions.finance,
     },
     employee,
   }

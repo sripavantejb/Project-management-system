@@ -97,6 +97,8 @@ export function applyTenantFeatureLimitsToCapabilities(caps, tenant) {
       site: false,
       files: false,
       team: false,
+      taxInvoices: false,
+      quotations: false,
     }
   }
   if (features.boq === false) next.boq = false
@@ -109,7 +111,23 @@ export function applyTenantFeatureLimitsToCapabilities(caps, tenant) {
     next.mobile = false
     next.projectTabs = { ...next.projectTabs, site: false }
   }
-  if (features.finance === false) next.finance = false
+  if (features.finance === false) {
+    next.finance = false
+    next.billing = false
+    next.projectTabs = {
+      ...next.projectTabs,
+      taxInvoices: false,
+      quotations: false,
+    }
+  }
+  if (features.billing === false) {
+    next.billing = false
+    next.projectTabs = {
+      ...next.projectTabs,
+      taxInvoices: false,
+      quotations: false,
+    }
+  }
   if (features.leads === false) next.leads = false
   if (features.people === false) next.people = false
   if (features.impact === false) next.impact = false
