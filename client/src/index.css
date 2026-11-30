@@ -1047,6 +1047,32 @@ body {
     page-break-after: auto;
   }
 
+  #formal-quote-print,
+  .formal-quote-sheet {
+    display: block !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .formal-quote-sheet {
+    break-after: page;
+    page-break-after: always;
+    min-height: 281mm;
+  }
+
+  .formal-quote-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  #formal-quote-print .break-inside-avoid,
+  #formal-quote-print tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .cubic-sheet .break-inside-avoid,
   .cubic-sheet tr {
     break-inside: avoid;

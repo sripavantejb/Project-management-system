@@ -44,6 +44,7 @@ import { FinancePage } from './pages/MoneyPage'
 import { MaterialsPage } from './pages/MaterialsPage'
 import { BillingPage } from './pages/BillingPage'
 import { TaxInvoicesPage } from './pages/TaxInvoicesPage'
+import { FormalQuotationsPage } from './pages/FormalQuotationsPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { ApprovalsPage } from './pages/ApprovalsPage'
 import {
@@ -396,6 +397,14 @@ export default function App() {
               element={
                 <CapabilityGate capability="billing">
                   <TaxInvoicesPage />
+                </CapabilityGate>
+              }
+            />
+            <Route
+              path="/billing/quotations"
+              element={
+                <CapabilityGate capability="billing">
+                  <FormalQuotationsPage />
                 </CapabilityGate>
               }
             />

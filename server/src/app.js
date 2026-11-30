@@ -26,6 +26,7 @@ import inventoryRoutes from './routes/inventory.js'
 import rfqRoutes from './routes/rfq.js'
 import billingRoutes from './routes/billing.js'
 import taxInvoiceRoutes from './routes/taxInvoices.js'
+import formalQuotationRoutes from './routes/formalQuotations.js'
 import procurementFlowRoutes from './routes/procurementFlow.js'
 import mediaRoutes from './routes/media.js'
 import workspaceSettingsRoutes from './routes/workspaceSettings.js'
@@ -166,6 +167,7 @@ export function createApp({ enableSockets = true } = {}) {
   app.use('/api', rfqRoutes)
   app.use('/api', billingRoutes)
   app.use('/api', taxInvoiceRoutes)
+  app.use('/api', formalQuotationRoutes)
   app.use('/api', procurementFlowRoutes)
   app.use('/api', mailRoutes)
   app.use('/api', calendarRoutes)

@@ -332,6 +332,10 @@ export function BillingPage() {
               <FileText className="h-3.5 w-3.5" />
               Tax invoices
             </ToolbarLink>
+            <ToolbarLink to="/billing/quotations">
+              <FileText className="h-3.5 w-3.5" />
+              Quotations
+            </ToolbarLink>
           </>
         }
         right={
