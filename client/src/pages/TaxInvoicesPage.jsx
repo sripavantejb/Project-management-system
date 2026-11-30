@@ -158,12 +158,23 @@ export function TaxInvoicesPage({ projectId = null } = {}) {
   )
 
   const createBlank = useMutation({
-    mutationFn: () => {
-      const n = invoices.length + 1
+    mutationFn: async () => {
+      // Use tenant-wide list length so project-scoped empty lists don't reuse CAPL-1
+      const all = await api('/tax-invoices')
+      const n = (all?.invoices?.length || 0) + 1
+      let invoiceNumber = `CAPL-${n}`
+      const taken = new Set(
+        (all?.invoices || []).map((inv) => String(inv.invoiceNumber)),
+      )
+      let i = n
+      while (taken.has(invoiceNumber) && i < n + 100) {
+        i += 1
+        invoiceNumber = `CAPL-${i}`
+      }
       return api('/tax-invoices', {
         method: 'POST',
         body: JSON.stringify({
-          invoiceNumber: `CAPL-${n}`,
+          invoiceNumber,
           items: [{ ...EMPTY_LINE }],
           ...(projectId ? { projectId } : {}),
         }),

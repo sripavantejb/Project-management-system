@@ -259,12 +259,26 @@ router.get(
   }),
 )
 
+async function nextQuoteNumber(req) {
+  const count = await FormalQuotation.countDocuments(tenantFilter(req, {}))
+  let n = count + 1
+  for (let i = 0; i < 50; i += 1) {
+    const candidate = `Q-${n}`
+    const exists = await FormalQuotation.findOne(
+      tenantFilter(req, { quoteNumber: candidate }),
+    ).lean()
+    if (!exists) return candidate
+    n += 1
+  }
+  return `Q-${Date.now()}`
+}
+
 router.post(
   '/formal-quotations',
   requireAuth,
   asyncHandler(async (req, res) => {
     const schema = z.object({
-      quoteNumber: z.string().min(1),
+      quoteNumber: z.string().optional(),
       quoteDate: z.string().optional(),
       customerId: z.string().optional(),
       status: z.enum(['draft', 'sent', 'accepted', 'rejected']).optional(),
@@ -310,20 +324,30 @@ router.post(
 
     const data = schema.parse(req.body)
     const tenant = req.tenant || (await Tenant.findById(req.tenantId))
+
+    let quoteNumber = String(data.quoteNumber || '').trim()
+    if (!quoteNumber) {
+      quoteNumber = await nextQuoteNumber(req)
+    } else {
+      const exists = await FormalQuotation.findOne(
+        tenantFilter(req, { quoteNumber }),
+      ).lean()
+      if (exists) {
+        // Client often guesses Q-1 from a project-scoped empty list — allocate next free.
+        quoteNumber = await nextQuoteNumber(req)
+      }
+    }
+
     const merged = seedDefaults(
       {
         ...data,
+        quoteNumber,
         createdBy: req.user._id,
         quoteDate: data.quoteDate ? new Date(data.quoteDate) : new Date(),
       },
       tenant,
     )
     const totals = computeFormalTotals(merged)
-
-    const exists = await FormalQuotation.findOne(
-      tenantFilter(req, { quoteNumber: merged.quoteNumber }),
-    )
-    if (exists) throw new AppError('Quote number already in use', 409)
 
     const quotation = await FormalQuotation.create(
       withTenant(req, { ...merged, ...totals }),

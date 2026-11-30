@@ -204,12 +204,11 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
   const preview = useMemo(() => computePreview(draft), [draft])
 
   const createBlank = useMutation({
-    mutationFn: () => {
-      const n = quotations.length + 1
-      return api('/formal-quotations', {
+    mutationFn: () =>
+      api('/formal-quotations', {
         method: 'POST',
         body: JSON.stringify({
-          quoteNumber: `Q-${n}`,
+          // Server assigns the next free Q-n (avoids project-scoped collisions)
           rooms: [
             {
               name: 'Kitchen',
@@ -220,8 +219,7 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
           ],
           ...(projectId ? { projectId } : {}),
         }),
-      })
-    },
+      }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['formal-quotations'] })
       setSelectedId(res.quotation._id)
