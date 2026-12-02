@@ -1,4 +1,7 @@
-import { applyTenantFeatureLimitsToCapabilities } from './tenantFeatures.js'
+import {
+  applyTenantFeatureLimitsToCapabilities,
+  tenantHasFeature,
+} from './tenantFeatures.js'
 
 /** Roles that can open the People / Admin portal */
 export const ADMIN_PORTAL_ROLES = ['admin', 'owner', 'hr']
@@ -146,10 +149,15 @@ export function isEmployeeRole(user) {
   return EMPLOYEE_ROLES.includes(user.role)
 }
 
-export function canInviteUsers(user) {
+export function canInviteUsers(user, tenant = null) {
   if (!user) return false
-  if (user.isPlatformAdmin) return true
-  return ['admin', 'owner', 'hr'].includes(user.role)
+  const roleOk =
+    !!user.isPlatformAdmin || ['admin', 'owner', 'hr'].includes(user.role)
+  if (!roleOk) return false
+  // Platform-admin company feature gate: turn off People invites per workspace.
+  // Platform still provisions users from /platform companies panel.
+  if (tenant && !tenantHasFeature(tenant, 'peopleInvite')) return false
+  return true
 }
 
 export function canCreateProjects(user, tenant = null) {

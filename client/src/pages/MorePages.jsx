@@ -18,6 +18,7 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { api, getTenantSlug, useAuthStore, companyLoginUrl } from '../lib/api'
+import { tenantHasFeature } from '../lib/tenantFeatures'
 import { InviteDetailsModal } from '../components/layout/GlobalChrome'
 import { PageToolbar } from '../components/layout/PageToolbar'
 import { MailAndAlertsSettings } from '../components/settings/MailAndAlertsSettings'
@@ -125,8 +126,9 @@ export function SettingsPage() {
   const [inviteResult, setInviteResult] = useState(null)
   const [pwd, setPwd] = useState({ current: '', next: '' })
   const canInvite =
-    user?.isPlatformAdmin ||
-    ['admin', 'owner', 'hr', 'project_manager'].includes(user?.role)
+    (user?.isPlatformAdmin ||
+      ['admin', 'owner', 'hr', 'project_manager'].includes(user?.role)) &&
+    tenantHasFeature(tenant, 'peopleInvite')
   const canEditMail =
     user?.isPlatformAdmin || ['admin', 'owner'].includes(user?.role)
 

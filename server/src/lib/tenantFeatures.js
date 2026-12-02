@@ -17,7 +17,13 @@ export const TENANT_FEATURE_KEYS = [
   { key: 'inventory', label: 'Inventory', page: '/inventory', group: 'Modules' },
   { key: 'site', label: 'Site updates', page: '/site-feed', group: 'Modules' },
   { key: 'impact', label: 'Impact Points', page: '/impact', group: 'Modules' },
-  { key: 'people', label: 'People & invites', page: '/people', group: 'Company' },
+  { key: 'people', label: 'People', page: '/people', group: 'Company' },
+  {
+    key: 'peopleInvite',
+    label: 'Employee invites',
+    page: '/people',
+    group: 'Company',
+  },
 ]
 
 export const TENANT_FEATURE_KEY_LIST = TENANT_FEATURE_KEYS.map((f) => f.key)

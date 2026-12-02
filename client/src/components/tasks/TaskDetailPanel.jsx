@@ -61,7 +61,6 @@ export function TaskDetailPanel({
 
   const activeTaskId = taskId || createdId || null
   const isCreate = !activeTaskId
-  const canManageTask = isCreate || caps.manageTasks
 
   const { data } = useQuery({
     queryKey: ['task', activeTaskId],
@@ -87,6 +86,13 @@ export function TaskDetailPanel({
   const comments = data?.comments || []
   const activity = data?.activity || []
   const users = usersData?.users || usersData?.data || []
+  const myId = String(user?._id || user?.id || '')
+  const isCreatorOrAssigner =
+    !!myId &&
+    (String(task?.createdBy?._id || task?.createdBy || '') === myId ||
+      String(task?.assignedBy?._id || task?.assignedBy || '') === myId)
+  // Keep full edit UI for creators after they assign the task to someone else.
+  const canManageTask = isCreate || caps.manageTasks || isCreatorOrAssigner
   const customFieldDefs = (fieldsData?.fields || []).filter(
     (f) => f.isActive !== false,
   )

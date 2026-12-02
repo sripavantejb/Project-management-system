@@ -627,7 +627,7 @@ export function AdminPeoplePage() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
-          {canInviteUsers(user) && (
+          {canInviteUsers(user, tenant) && (
             <section className="flex h-full flex-col rounded-[12px] border border-border bg-surface p-5">
               <div className="mb-4">
                 <h2 className="text-[14px] font-medium text-primary">

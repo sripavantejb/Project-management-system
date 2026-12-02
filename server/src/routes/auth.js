@@ -18,6 +18,7 @@ import {
 } from '../middleware/tenant.js'
 import {
   normalizeTenantFeatures,
+  tenantHasFeature,
   tenantIsAccessible,
   tenantBlockMessage,
 } from '../lib/tenantFeatures.js'
@@ -376,6 +377,13 @@ router.post(
     const tenant =
       req.tenant ||
       (tenantId ? await Tenant.findById(tenantId) : null)
+
+    if (!tenantHasFeature(tenant, 'peopleInvite')) {
+      throw new AppError(
+        'Employee invites are disabled for this company. Contact Editco to enable them.',
+        403,
+      )
+    }
 
     const customKeys = (tenant?.customRoles || []).map((r) => r.key)
     const allowedRoles = [...BUILTIN_INVITE_ROLES, ...customKeys]

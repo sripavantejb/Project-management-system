@@ -1,5 +1,6 @@
 import type { CustomRole, Role, User } from '../types/models'
 import type { MobileHomeTarget } from '../navigation/types'
+import { tenantHasFeature } from './tenantFeatures'
 
 /** Ported 1:1 from client/src/lib/roles.js so mobile nav/permissions gates
  * make the same decisions the web app does against the same API responses. */
@@ -183,10 +184,16 @@ export function roleLabelFor(role?: string | null, customRoles: CustomRole[] = [
     .join(' ')
 }
 
-export function canInviteUsers(user: User | null): boolean {
+export function canInviteUsers(
+  user: User | null,
+  tenant: { features?: Record<string, boolean> | null } | null = null,
+): boolean {
   if (!user) return false
-  if (user.isPlatformAdmin) return true
-  return ['admin', 'owner', 'hr'].includes(user.role)
+  const roleOk =
+    !!user.isPlatformAdmin || ['admin', 'owner', 'hr'].includes(user.role)
+  if (!roleOk) return false
+  if (tenant && !tenantHasFeature(tenant, 'peopleInvite')) return false
+  return true
 }
 
 export const INVITE_ROLE_OPTIONS: { value: Role; label: string }[] = (

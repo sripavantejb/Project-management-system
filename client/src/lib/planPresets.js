@@ -18,6 +18,7 @@ const ALL_ON = {
   site: true,
   impact: true,
   people: true,
+  peopleInvite: true,
 }
 
 export const PLAN_FEATURE_PRESETS = {

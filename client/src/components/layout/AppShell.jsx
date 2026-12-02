@@ -638,7 +638,7 @@ export function AppShell({ children }) {
               </div>
             ) : null}
 
-            {canInviteUsers(user) && (
+            {canInviteUsers(user, tenant) && (
               <IconBtn title="Invite" onClick={() => setInviteOpen(true)}>
                 <UserPlus className="h-4 w-4" />
               </IconBtn>

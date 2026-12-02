@@ -85,7 +85,7 @@ export function PeopleScreen({ navigation }: Props) {
     (m) => m.user.isActive !== false && ['admin', 'owner'].includes(m.user.role),
   ).length
   const openWork = members.reduce((sum, m) => sum + (m.open || 0), 0)
-  const canInvite = canInviteUsers(user)
+  const canInvite = canInviteUsers(user, tenant)
 
   const isLoading = caps.people ? summary.isLoading : directory.isLoading
   const isError = caps.people ? summary.isError : directory.isError

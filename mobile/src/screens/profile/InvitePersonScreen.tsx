@@ -8,7 +8,7 @@ import { radius, spacing, typography, type AppColors } from '../../constants/the
 import { useColors } from '../../theme/useColors'
 import { adminApi } from '../../api/admin'
 import { isApiError } from '../../api/client'
-import { capabilitiesForUser, INVITE_ROLE_OPTIONS } from '../../utils/roles'
+import { canInviteUsers, capabilitiesForUser, INVITE_ROLE_OPTIONS } from '../../utils/roles'
 import { useAuthStore } from '../../store/authStore'
 import type { Role } from '../../types/models'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -54,6 +54,21 @@ export function InvitePersonScreen({ navigation }: Props) {
     },
     onError: (err) => setErrors({ form: isApiError(err) ? err.message : 'Could not send invite' }),
   })
+
+  if (!canInviteUsers(me, tenant)) {
+    return (
+      <FormLayout
+        title="Invites disabled"
+        subtitle="Contact Editco to enable employee invites"
+        subtitleIcon="lock-closed-outline"
+        footer={<Button title="Back" onPress={() => navigation.goBack()} fullWidth />}
+      >
+        <Text style={styles.successBody}>
+          Employee invites are turned off for this company.
+        </Text>
+      </FormLayout>
+    )
+  }
 
   if (result) {
     return (

@@ -17,7 +17,13 @@ export const TENANT_FEATURE_KEYS = [
   { key: 'inventory', label: 'Inventory', page: '/inventory', group: 'Modules' },
   { key: 'site', label: 'Site updates', page: '/site-feed', group: 'Modules' },
   { key: 'impact', label: 'Impact Points', page: '/impact', group: 'Modules' },
-  { key: 'people', label: 'People & invites', page: '/people', group: 'Company' },
+  { key: 'people', label: 'People', page: '/people', group: 'Company' },
+  {
+    key: 'peopleInvite',
+    label: 'Employee invites',
+    page: '/people',
+    group: 'Company',
+  },
 ]
 
 export const SUBSCRIPTION_PLANS = [
@@ -130,6 +136,7 @@ export function applyTenantFeatureLimitsToCapabilities(caps, tenant) {
   }
   if (features.leads === false) next.leads = false
   if (features.people === false) next.people = false
+  if (features.peopleInvite === false) next.peopleInvite = false
   if (features.impact === false) next.impact = false
   if (features.inventory === false) next.inventory = false
 

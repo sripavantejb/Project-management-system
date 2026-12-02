@@ -628,7 +628,7 @@ function NewProjectModal({ open, onClose, onSubmit, loading }) {
           </p>
         </div>
         <p className="text-xs text-secondary">
-          Creates 5 stages (Design → Handover) and template tasks automatically.
+          Creates 5 stages (Design → Handover). Add tasks yourself from the project board.
         </p>
         <Button type="submit" className="w-full" loading={loading}>
           Create project

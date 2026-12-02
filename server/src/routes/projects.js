@@ -16,46 +16,6 @@ const STAGE_DEFS = [
   { key: 'handover', label: 'QC / Handover' },
 ]
 
-const TEMPLATE_TASKS = {
-  residential: [
-    { title: 'Kickoff & brief capture', stage: 'design' },
-    { title: 'Concept moodboards', stage: 'design' },
-    { title: 'Client concept approval', stage: 'design', requiresApproval: true },
-    { title: 'Draft BOQ — Standard', stage: 'planning' },
-    { title: 'Vendor shortlist', stage: 'procurement' },
-    { title: 'Raise primary POs', stage: 'procurement' },
-    { title: 'Site mobilization', stage: 'execution' },
-    { title: 'Snag walkthrough', stage: 'handover' },
-  ],
-  commercial: [
-    { title: 'Brand & space brief', stage: 'design' },
-    { title: 'Space planning drawings', stage: 'design' },
-    { title: 'Commercial BOQ', stage: 'planning' },
-    { title: 'MEP coordination', stage: 'planning' },
-    { title: 'Bulk material POs', stage: 'procurement' },
-    { title: 'Fit-out execution', stage: 'execution' },
-    { title: 'Handover pack', stage: 'handover' },
-  ],
-  renovation: [
-    { title: 'Site survey & as-built notes', stage: 'design' },
-    { title: 'Renovation moodboards', stage: 'design' },
-    { title: 'Scope & demolition plan', stage: 'planning' },
-    { title: 'Renovation BOQ', stage: 'planning' },
-    { title: 'Material & finish shortlist', stage: 'procurement' },
-    { title: 'Demolition & site prep', stage: 'execution' },
-    { title: 'Fit-out & finishing', stage: 'execution' },
-    { title: 'Snag walkthrough', stage: 'handover' },
-  ],
-  custom: [
-    { title: 'Define project milestones', stage: 'design' },
-    { title: 'Confirm scope with client', stage: 'design', requiresApproval: true },
-    { title: 'Build custom schedule', stage: 'planning' },
-  ],
-  blank: [
-    { title: 'Define project milestones', stage: 'design' },
-  ],
-}
-
 router.get(
   '/',
   requireAuth,
@@ -382,20 +342,7 @@ router.post(
       }),
     )
 
-    const template = TEMPLATE_TASKS[resolvedType] || TEMPLATE_TASKS.custom
-    await Task.insertMany(
-      template.map((t) =>
-        withTenant(req, {
-          ...t,
-          projectId: project._id,
-          createdBy: req.user._id,
-          assignee: req.user._id,
-          status: 'todo',
-          priority: 'medium',
-          approvalStatus: t.requiresApproval ? 'pending' : 'none',
-        }),
-      ),
-    )
+    // Projects start empty — team adds tasks as needed (no template seed).
 
     await ActivityLog.create(
       withTenant(req, {

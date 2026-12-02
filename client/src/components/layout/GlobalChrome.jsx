@@ -425,7 +425,7 @@ export function InviteModal({ open, onClose }) {
   const [customBasedOn, setCustomBasedOn] = useState('designer')
   const [creatingRole, setCreatingRole] = useState(false)
 
-  const canInvite = canInviteUsers(user)
+  const canInvite = canInviteUsers(user, tenant)
   const canCreateCustomRoles =
     !!user?.isPlatformAdmin || ['admin', 'owner'].includes(user?.role)
   const roleOptions = inviteRoleOptions(tenant?.customRoles || [], {

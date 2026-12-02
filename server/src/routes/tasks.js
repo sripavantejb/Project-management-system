@@ -42,17 +42,47 @@ function taskMeta(task, req) {
 
 const router = express.Router()
 
+function userIdOf(user) {
+  return String(user?._id || '')
+}
+
+function refId(value) {
+  return String(value?._id || value || '')
+}
+
 function isTaskWorker(task, user) {
-  const userId = String(user?._id || '')
+  const userId = userIdOf(user)
+  if (!userId) return false
   return (
-    String(task?.assignee?._id || task?.assignee || '') === userId ||
-    (!!task?.isPersonal &&
-      String(task?.createdBy?._id || task?.createdBy || '') === userId)
+    refId(task?.assignee) === userId ||
+    (!!task?.isPersonal && refId(task?.createdBy) === userId)
   )
 }
 
-function assertTaskRead(task, user) {
-  if (hasPermission(user, 'tasks.manage') || isTaskWorker(task, user)) return
+/** Creator / assigner / participant — people who handed work off should still open it. */
+function isTaskStakeholder(task, user) {
+  const userId = userIdOf(user)
+  if (!userId) return false
+  if (isTaskWorker(task, user)) return true
+  if (refId(task?.createdBy) === userId) return true
+  if (refId(task?.assignedBy) === userId) return true
+  const participants = Array.isArray(task?.participants) ? task.participants : []
+  return participants.some((p) => refId(p) === userId)
+}
+
+async function assertTaskRead(task, user, req) {
+  if (hasPermission(user, 'tasks.manage') || isTaskStakeholder(task, user)) {
+    return
+  }
+  const projectId = task?.projectId?._id || task?.projectId
+  if (projectId && req) {
+    try {
+      await assertProjectAccess(req, projectId)
+      return
+    } catch {
+      /* fall through */
+    }
+  }
   throw new AppError('Task not found', 404)
 }
 
@@ -298,13 +328,21 @@ router.get(
   asyncHandler(async (req, res) => {
     const { projectId, status, stage, assignee } = req.query
     const filter = tenantFilter(req, {})
-    if (projectId) filter.projectId = projectId
+    if (projectId) {
+      await assertProjectAccess(req, projectId)
+      filter.projectId = projectId
+    }
     if (status) filter.status = status
     if (stage) filter.stage = stage
     if (assignee) filter.assignee = assignee
-    if (!hasPermission(req.user, 'tasks.manage')) {
+    // Project boards show the full team board. Global lists stay scoped to work
+    // you own, created, assigned, or participate in — unless you can manage all.
+    if (!hasPermission(req.user, 'tasks.manage') && !projectId) {
       filter.$or = [
         { assignee: req.user._id },
+        { createdBy: req.user._id },
+        { assignedBy: req.user._id },
+        { participants: req.user._id },
         { isPersonal: true, createdBy: req.user._id },
       ]
     }
@@ -531,7 +569,7 @@ router.get(
       .populate('dependsOn', 'title status')
 
     assertTenantDoc(task, req, 'Task')
-    assertTaskRead(task, req.user)
+    await assertTaskRead(task, req.user, req)
 
     const comments = await Comment.find(tenantFilter(req, { taskId: task._id }))
       .populate('author', 'name avatar')
@@ -648,11 +686,18 @@ router.patch(
     const previousDue = task.dueDate ? new Date(task.dueDate).getTime() : null
     const hadTimerRunning = !!task.timeTrackingStartedAt
     const canManage = hasPermission(req.user, 'tasks.manage')
-    if (!canManage && !isTaskWorker(task, req.user)) {
+    const isWorker = isTaskWorker(task, req.user)
+    // Creators / assigners keep edit rights after handing a task to someone else.
+    const canEditLikeManager =
+      canManage ||
+      sameId(task.createdBy, req.user._id) ||
+      sameId(task.assignedBy, req.user._id)
+
+    if (!canEditLikeManager && !isWorker) {
       throw new AppError('Task not found', 404)
     }
 
-    if (!canManage) {
+    if (!canEditLikeManager) {
       const workerFields = new Set([
         'status',
         'checklist',
@@ -661,11 +706,12 @@ router.patch(
         'timeSpent',
         'timeTrackingStartedAt',
         'timeTrackingUserId',
+        'tags',
       ])
       const blocked = Object.keys(req.body).filter((key) => !workerFields.has(key))
       if (blocked.length) {
         throw new AppError(
-          'Employees can only update status, checklist, files, and time on assigned tasks',
+          'Employees can only update status, checklist, files, tags, and time on assigned tasks',
           403,
         )
       }
@@ -911,7 +957,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const task = await Task.findById(req.params.id)
     assertTenantDoc(task, req, 'Task')
-    assertTaskRead(task, req.user)
+    await assertTaskRead(task, req.user, req)
 
     let mentions = Array.isArray(req.body.mentions) ? [...req.body.mentions] : []
     if (!mentions.length && req.body.body) {

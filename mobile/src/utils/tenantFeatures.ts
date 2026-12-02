@@ -8,7 +8,8 @@ export const TENANT_FEATURE_KEYS = [
   { key: 'finance', label: 'Finance / revenue' },
   { key: 'leads', label: 'New enquiries / CRM' },
   { key: 'portfolio', label: 'Dashboard & reports' },
-  { key: 'people', label: 'People & invites' },
+  { key: 'people', label: 'People' },
+  { key: 'peopleInvite', label: 'Employee invites' },
   { key: 'impact', label: 'Impact points' },
   { key: 'inventory', label: 'Inventory' },
 ] as const
@@ -31,6 +32,7 @@ export const PLAN_FEATURE_PRESETS: Record<'starter' | 'pro' | 'enterprise', Reco
     leads: false,
     portfolio: true,
     people: true,
+    peopleInvite: true,
     impact: false,
     inventory: false,
   },
@@ -43,6 +45,7 @@ export const PLAN_FEATURE_PRESETS: Record<'starter' | 'pro' | 'enterprise', Reco
     leads: true,
     portfolio: true,
     people: true,
+    peopleInvite: true,
     impact: true,
     inventory: false,
   },
@@ -55,6 +58,7 @@ export const PLAN_FEATURE_PRESETS: Record<'starter' | 'pro' | 'enterprise', Reco
     leads: true,
     portfolio: true,
     people: true,
+    peopleInvite: true,
     impact: true,
     inventory: true,
   },
@@ -77,4 +81,12 @@ export function normalizeTenantFeatures(raw?: Record<string, boolean> | null): R
     if (typeof raw[key] === 'boolean') base[key] = raw[key]
   }
   return base
+}
+
+export function tenantHasFeature(
+  tenant: { features?: Record<string, boolean> | null } | null | undefined,
+  key: TenantFeatureKey,
+): boolean {
+  if (!tenant?.features) return true
+  return normalizeTenantFeatures(tenant.features)[key] !== false
 }

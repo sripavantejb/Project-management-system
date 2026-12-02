@@ -82,39 +82,6 @@ const STAGE_DEFS = [
   { key: 'handover', label: 'QC / Handover' },
 ]
 
-const LEAD_PROJECT_TEMPLATE_TASKS = {
-  residential: [
-    { title: 'Kickoff & brief capture', stage: 'design' },
-    { title: 'Concept moodboards', stage: 'design' },
-    { title: 'Client concept approval', stage: 'design', requiresApproval: true },
-    { title: 'Draft BOQ — Standard', stage: 'planning' },
-    { title: 'Vendor shortlist', stage: 'procurement' },
-    { title: 'Site mobilization', stage: 'execution' },
-    { title: 'Snag walkthrough', stage: 'handover' },
-  ],
-  commercial: [
-    { title: 'Brand & space brief', stage: 'design' },
-    { title: 'Space planning drawings', stage: 'design' },
-    { title: 'Commercial BOQ', stage: 'planning' },
-    { title: 'MEP coordination', stage: 'planning' },
-    { title: 'Fit-out execution', stage: 'execution' },
-    { title: 'Handover pack', stage: 'handover' },
-  ],
-  renovation: [
-    { title: 'Site survey & as-built notes', stage: 'design' },
-    { title: 'Renovation moodboards', stage: 'design' },
-    { title: 'Renovation BOQ', stage: 'planning' },
-    { title: 'Demolition & site prep', stage: 'execution' },
-    { title: 'Fit-out & finishing', stage: 'execution' },
-    { title: 'Snag walkthrough', stage: 'handover' },
-  ],
-  custom: [
-    { title: 'Define project milestones', stage: 'design' },
-    { title: 'Confirm scope with client', stage: 'design', requiresApproval: true },
-    { title: 'Build custom schedule', stage: 'planning' },
-  ],
-}
-
 /** Create a personal follow-up task + task_assigned popup when an enquiry is owned. */
 async function createEnquiryFollowUpTask(req, lead, assigneeId) {
   if (!assigneeId) return null
@@ -322,21 +289,7 @@ async function convertLeadToProject(req, lead, { projectType } = {}) {
     }),
   )
 
-  const template =
-    LEAD_PROJECT_TEMPLATE_TASKS[type] || LEAD_PROJECT_TEMPLATE_TASKS.residential
-  await Task.insertMany(
-    template.map((t) =>
-      withTenant(req, {
-        ...t,
-        projectId: project._id,
-        createdBy: req.user._id,
-        assignee: ownerId,
-        status: 'todo',
-        priority: 'medium',
-        approvalStatus: t.requiresApproval ? 'pending' : 'none',
-      }),
-    ),
-  )
+  // Converted projects start with no template tasks — add work from the board.
 
   lead.stage = 'hot'
   lead.convertedProjectId = project._id
