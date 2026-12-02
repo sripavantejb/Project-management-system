@@ -86,8 +86,19 @@ const formalQuotationSchema = new mongoose.Schema(
     enquiryContact: { type: String, default: '' },
     enquiryPhone: { type: String, default: '' },
 
-    titleBand: { type: String, default: 'PROJECT SUMMARY' },
-    subtitleBand: { type: String, default: 'Quotation' },
+    titleBand: { type: String, default: 'Quotation' },
+    subtitleBand: { type: String, default: '' },
+    specialNotesTitle: {
+      type: String,
+      default: 'Special Notes and Instructions',
+    },
+    paymentDetailsTitle: { type: String, default: 'Payment details' },
+    clientScopeTitle: {
+      type: String,
+      default: "Client's Scope Of work Details",
+    },
+    termsTitle: { type: String, default: 'Terms & Conditions' },
+    roomSummaryLabel: { type: String, default: 'Room Summary' },
 
     rooms: [roomSchema],
     paymentSchedule: [paymentSchema],

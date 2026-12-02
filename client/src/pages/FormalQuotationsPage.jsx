@@ -182,8 +182,14 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
   useEffect(() => {
     if (detail?.quotation) {
       const q = detail.quotation
+      const titleBand =
+        !q.titleBand || /^project summary$/i.test(String(q.titleBand).trim())
+          ? 'Quotation'
+          : q.titleBand
       setDraft({
         ...q,
+        titleBand,
+        subtitleBand: '',
         quoteDate: fmtDateInput(q.quoteDate),
         customer: q.customer || {},
         rooms: q.rooms?.length
@@ -192,11 +198,25 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
               items: r.items?.length ? r.items : [{ ...EMPTY_LINE }],
             }))
           : [{ ...EMPTY_ROOM, items: [{ ...EMPTY_LINE }] }],
-        paymentSchedule: q.paymentSchedule || [],
+        paymentSchedule: (q.paymentSchedule || []).map((p) => {
+          const label = String(p.label || '').trim()
+          const legacy =
+            /^subtotal$/i.test(label) ||
+            /^0\.00\s*%$/i.test(label) ||
+            /^total$/i.test(label)
+          return { ...p, label: legacy ? '' : p.label }
+        }),
         specialNotes: q.specialNotes || [],
         clientScope: q.clientScope || [],
         specifications: q.specifications || [],
         termsAndConditions: q.termsAndConditions || [],
+        specialNotesTitle:
+          q.specialNotesTitle || 'Special Notes and Instructions',
+        paymentDetailsTitle: q.paymentDetailsTitle || 'Payment details',
+        clientScopeTitle:
+          q.clientScopeTitle || "Client's Scope Of work Details",
+        termsTitle: q.termsTitle || 'Terms & Conditions',
+        roomSummaryLabel: q.roomSummaryLabel || 'Room Summary',
       })
     }
   }, [detail])
@@ -434,6 +454,19 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
                       label="Company name"
                       value={draft.companyName}
                       onChange={(v) => setDraft({ ...draft, companyName: v })}
+                    />
+                    <Field
+                      label="Title heading"
+                      value={draft.titleBand || 'Quotation'}
+                      onChange={(v) => setDraft({ ...draft, titleBand: v })}
+                      placeholder="Quotation"
+                    />
+                    <Field
+                      label="Room summary label"
+                      value={draft.roomSummaryLabel || 'Room Summary'}
+                      onChange={(v) =>
+                        setDraft({ ...draft, roomSummaryLabel: v })
+                      }
                     />
                   </div>
 
@@ -725,7 +758,7 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
                               }
                               setDraft({ ...draft, paymentSchedule })
                             }}
-                            placeholder="Right label (e.g. Subtotal)"
+                            placeholder="Label (optional)"
                             className="h-8 min-w-0 flex-1 rounded border border-border px-2 text-[12px]"
                           />
                           <input
@@ -743,6 +776,7 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
                             }}
                             className="h-8 w-16 rounded border border-border px-2 text-[12px]"
                             title="Percent"
+                            placeholder="%"
                           />
                           <button
                             type="button"
@@ -765,6 +799,25 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
 
                   <div>
                     <SectionTitle>Special notes</SectionTitle>
+                    <Field
+                      label="Section heading"
+                      value={
+                        draft.specialNotesTitle ||
+                        'Special Notes and Instructions'
+                      }
+                      onChange={(v) =>
+                        setDraft({ ...draft, specialNotesTitle: v })
+                      }
+                      className="mb-2"
+                    />
+                    <Field
+                      label="Payment section heading"
+                      value={draft.paymentDetailsTitle || 'Payment details'}
+                      onChange={(v) =>
+                        setDraft({ ...draft, paymentDetailsTitle: v })
+                      }
+                      className="mb-2"
+                    />
                     <TextArea
                       label="One note per line"
                       value={(draft.specialNotes || []).join('\n')}
@@ -786,8 +839,19 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
 
                   <div>
                     <SectionTitle>Client scope</SectionTitle>
+                    <Field
+                      label="Section heading"
+                      value={
+                        draft.clientScopeTitle ||
+                        "Client's Scope Of work Details"
+                      }
+                      onChange={(v) =>
+                        setDraft({ ...draft, clientScopeTitle: v })
+                      }
+                      className="mb-2"
+                    />
                     <TextArea
-                      label="One item per line"
+                      label="One item per line — add or remove lines as needed"
                       value={(draft.clientScope || []).join('\n')}
                       onChange={(v) =>
                         setDraft({
@@ -898,8 +962,14 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
 
                   <div>
                     <SectionTitle>Terms & conditions</SectionTitle>
+                    <Field
+                      label="Section heading"
+                      value={draft.termsTitle || 'Terms & Conditions'}
+                      onChange={(v) => setDraft({ ...draft, termsTitle: v })}
+                      className="mb-2"
+                    />
                     <TextArea
-                      label="One term per line"
+                      label="One term per line — add or remove lines as needed"
                       value={(draft.termsAndConditions || []).join('\n')}
                       onChange={(v) =>
                         setDraft({

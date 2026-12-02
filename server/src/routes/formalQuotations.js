@@ -9,10 +9,10 @@ import { tenantFilter, withTenant } from '../middleware/tenant.js'
 const router = express.Router()
 
 const DEFAULT_PAYMENT = [
-  { label: 'Subtotal', percent: 10 },
-  { label: 'Subtotal', percent: 40 },
-  { label: '0.00 %', percent: 45 },
-  { label: '0.00 %', percent: 5 },
+  { label: '', percent: 10 },
+  { label: '', percent: 40 },
+  { label: '', percent: 45 },
+  { label: '', percent: 5 },
 ]
 
 const DEFAULT_NOTES = [
@@ -172,8 +172,13 @@ function seedDefaults(body, tenant) {
     companyLogo: tenant?.logoUrl || '',
     enquiryContact: '',
     enquiryPhone: '',
-    titleBand: 'PROJECT SUMMARY',
-    subtitleBand: 'Quotation',
+    titleBand: 'Quotation',
+    subtitleBand: '',
+    specialNotesTitle: 'Special Notes and Instructions',
+    paymentDetailsTitle: 'Payment details',
+    clientScopeTitle: "Client's Scope Of work Details",
+    termsTitle: 'Terms & Conditions',
+    roomSummaryLabel: 'Room Summary',
     customer: {},
     rooms: [{ ...EMPTY_ROOM, items: [{ ...EMPTY_LINE }] }],
     paymentSchedule: DEFAULT_PAYMENT.map((p) => ({ ...p, amount: 0 })),
@@ -290,6 +295,11 @@ router.post(
       enquiryPhone: z.string().optional(),
       titleBand: z.string().optional(),
       subtitleBand: z.string().optional(),
+      specialNotesTitle: z.string().optional(),
+      paymentDetailsTitle: z.string().optional(),
+      clientScopeTitle: z.string().optional(),
+      termsTitle: z.string().optional(),
+      roomSummaryLabel: z.string().optional(),
       rooms: z.array(roomZod).optional(),
       paymentSchedule: z
         .array(
@@ -378,6 +388,11 @@ router.patch(
       'enquiryPhone',
       'titleBand',
       'subtitleBand',
+      'specialNotesTitle',
+      'paymentDetailsTitle',
+      'clientScopeTitle',
+      'termsTitle',
+      'roomSummaryLabel',
       'rooms',
       'paymentSchedule',
       'specialNotes',

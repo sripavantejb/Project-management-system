@@ -34,6 +34,12 @@ function fmtNum(n) {
   return Number(v.toFixed(2)).toLocaleString('en-IN')
 }
 
+function resolveTitle(quotation) {
+  const raw = String(quotation?.titleBand || '').trim()
+  if (!raw || /^project summary$/i.test(raw)) return 'Quotation'
+  return raw
+}
+
 function PageFoot({ page, total, confidential }) {
   return (
     <div className="mt-auto flex items-center justify-between border-t border-[#e6ded2] pt-2 text-[9px] text-[#6b6560]">
@@ -46,18 +52,20 @@ function PageFoot({ page, total, confidential }) {
   )
 }
 
-function RoomTable({ room, showRate = true }) {
+function RoomTable({ room, showRate = true, roomSummaryLabel }) {
   const items = room?.items || []
   const isMisc = room?.kind === 'misc'
   return (
     <div className="mb-4 break-inside-avoid">
-      <div className="mb-1 flex items-center justify-between rounded-sm bg-[#1c1918] px-2 py-1.5 text-[11px] font-semibold text-[#fffffe]">
-        <span>Room Summary — {room?.name || 'Room'}</span>
+      <div className="mb-1 flex items-center justify-between rounded-sm bg-[#1c1918] px-2 py-1.5 text-[11px] font-semibold text-[#ffffff]">
+        <span>
+          {roomSummaryLabel || 'Room Summary'} — {room?.name || 'Room'}
+        </span>
         <span className="tabular-nums">{inr(room?.amount)}</span>
       </div>
       <table className="w-full border-collapse text-[9px]">
         <thead>
-          <tr className="bg-[#c45c26] text-[9px] font-bold uppercase tracking-wide text-white">
+          <tr className="bg-[#c45c26] text-[9px] font-bold uppercase tracking-wide text-[#ffffff]">
             <th className="border border-[#a34a1c] px-1.5 py-1.5 text-center w-8">
               S.NO
             </th>
@@ -102,26 +110,26 @@ function RoomTable({ room, showRate = true }) {
                 key={it._id || i}
                 className={i % 2 === 0 ? 'bg-white' : 'bg-[#faf7f2]'}
               >
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-center tabular-nums">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-center tabular-nums text-[#1c1918]">
                   {i + 1}
                 </td>
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 font-medium whitespace-pre-line">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 font-medium whitespace-pre-line text-[#1c1918]">
                   {it.product || '—'}
                 </td>
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 whitespace-pre-line text-[#3f3a36]">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 whitespace-pre-line text-[#1c1918]">
                   {it.materialFinish || '—'}
                 </td>
-                <td className="border border-[#e6ded2] px-1 py-1.5 text-center tabular-nums">
+                <td className="border border-[#e6ded2] px-1 py-1.5 text-center tabular-nums text-[#1c1918]">
                   {fmtNum(it.length)}
                 </td>
-                <td className="border border-[#e6ded2] px-1 py-1.5 text-center tabular-nums">
+                <td className="border border-[#e6ded2] px-1 py-1.5 text-center tabular-nums text-[#1c1918]">
                   {fmtNum(it.height)}
                 </td>
-                <td className="border border-[#e6ded2] px-1 py-1.5 text-center tabular-nums">
+                <td className="border border-[#e6ded2] px-1 py-1.5 text-center tabular-nums text-[#1c1918]">
                   {fmtNum(it.sft)}
                 </td>
                 {showRate ? (
-                  <td className="border border-[#e6ded2] px-1 py-1.5 text-right tabular-nums">
+                  <td className="border border-[#e6ded2] px-1 py-1.5 text-right tabular-nums text-[#1c1918]">
                     {it.complementary
                       ? '—'
                       : Number(it.rate || 0).toLocaleString('en-IN', {
@@ -130,7 +138,7 @@ function RoomTable({ room, showRate = true }) {
                         })}
                   </td>
                 ) : null}
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right font-semibold tabular-nums">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right font-semibold tabular-nums text-[#1c1918]">
                   {it.complementary ? (
                     <span className="text-[#0f766e]">complementary</span>
                   ) : (
@@ -143,7 +151,7 @@ function RoomTable({ room, showRate = true }) {
           <tr className="bg-[#f4ebe0] font-bold">
             <td
               colSpan={showRate ? 7 : 6}
-              className="border border-[#e6ded2] px-1.5 py-1.5 text-right uppercase"
+              className="border border-[#e6ded2] px-1.5 py-1.5 text-right uppercase text-[#1c1918]"
             >
               Total
             </td>
@@ -162,8 +170,8 @@ function RoomTable({ room, showRate = true }) {
 }
 
 /**
- * Multi-page woodwork / false-ceiling quotation matching the sample PDF:
- * project summary → room tables → client scope → specs & terms.
+ * Multi-page woodwork / false-ceiling quotation:
+ * quotation summary → room tables → client scope → specs & terms.
  */
 export function FormalQuoteDocument({ quotation, tenant }) {
   if (!quotation) return null
@@ -176,8 +184,16 @@ export function FormalQuoteDocument({ quotation, tenant }) {
   const terms = quotation.termsAndConditions || []
   const logo = assetUrl(quotation.companyLogo || tenant?.logoUrl || '')
   const grand = Number(quotation.grandTotal) || 0
+  const title = resolveTitle(quotation)
+  const specialNotesTitle =
+    quotation.specialNotesTitle || 'Special Notes and Instructions'
+  const paymentDetailsTitle =
+    quotation.paymentDetailsTitle || 'Payment details'
+  const clientScopeTitle =
+    quotation.clientScopeTitle || "Client's Scope Of work Details"
+  const termsTitle = quotation.termsTitle || 'Terms & Conditions'
+  const roomSummaryLabel = quotation.roomSummaryLabel || 'Room Summary'
 
-  // Group specs by category for annexure
   const specGroups = []
   let curCat = null
   specs.forEach((s) => {
@@ -191,7 +207,6 @@ export function FormalQuoteDocument({ quotation, tenant }) {
   })
 
   const detailPages = []
-  // Pack ~2 rooms per page for preview
   for (let i = 0; i < rooms.length; i += 2) {
     detailPages.push(rooms.slice(i, i + 2))
   }
@@ -207,15 +222,14 @@ export function FormalQuoteDocument({ quotation, tenant }) {
 
   return (
     <div id="formal-quote-print" className="space-y-6 print:space-y-0">
-      {/* ─── PAGE 1: Project summary ─── */}
       <article className={`${SHEET} flex min-h-[281mm] flex-col p-5 shadow-lg`}>
-        <header className="mb-3 flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+        <header className="mb-4">
+          <div className="flex flex-col items-center text-center">
             {logo ? (
               <img
                 src={logo}
                 alt=""
-                className="mb-2 max-h-12 object-contain"
+                className="mb-1 max-h-14 object-contain"
                 crossOrigin="anonymous"
               />
             ) : (
@@ -223,23 +237,23 @@ export function FormalQuoteDocument({ quotation, tenant }) {
                 {quotation.companyName || tenant?.name || 'Company'}
               </p>
             )}
-            {logo ? (
+            {logo && (quotation.companyName || tenant?.name) ? (
               <p className="text-[11px] font-semibold uppercase text-[#1c1918]">
-                {quotation.companyName || tenant?.name || ''}
+                {quotation.companyName || tenant?.name}
               </p>
             ) : null}
           </div>
-          <div className="shrink-0 text-right text-[10px]">
+          <div className="mt-2 flex flex-wrap items-start justify-end gap-x-4 gap-y-0.5 text-right text-[10px] text-[#1c1918]">
             <p>
               <span className="font-semibold">Date</span>{' '}
               {fmtDate(quotation.quoteDate)}
             </p>
-            <p className="mt-0.5">
+            <p>
               <span className="font-semibold">Quote #</span>{' '}
               {quotation.quoteNumber || '—'}
             </p>
             {quotation.customerId ? (
-              <p className="mt-0.5">
+              <p>
                 <span className="font-semibold">Customer ID</span>{' '}
                 {quotation.customerId}
               </p>
@@ -248,16 +262,13 @@ export function FormalQuoteDocument({ quotation, tenant }) {
         </header>
 
         <div className="mb-3 overflow-hidden rounded-sm">
-          <div className="bg-[#0f766e] px-3 py-2 text-center text-[13px] font-bold uppercase tracking-[0.12em] text-white">
-            {quotation.titleBand || 'PROJECT SUMMARY'}
-          </div>
-          <div className="bg-[#d1fae5] px-3 py-1 text-center text-[11px] font-semibold text-[#134e4a]">
-            {quotation.subtitleBand || 'Quotation'}
+          <div className="bg-[#0f766e] px-3 py-2.5 text-center text-[13px] font-bold uppercase tracking-[0.12em] text-[#ffffff]">
+            {title}
           </div>
         </div>
 
         <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-[1.1fr_1fr]">
-          <div className="rounded-sm border border-[#e6ded2] bg-[#faf7f2] p-2.5">
+          <div className="rounded-sm border border-[#e6ded2] bg-[#faf7f2] p-2.5 text-[#1c1918]">
             <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[#0f766e]">
               Customer
             </p>
@@ -292,7 +303,7 @@ export function FormalQuoteDocument({ quotation, tenant }) {
 
         <table className="mb-3 w-full border-collapse text-[9px]">
           <thead>
-            <tr className="bg-[#0f766e] text-white">
+            <tr className="bg-[#0f766e] text-[#ffffff]">
               <th className="border border-[#0d5f58] px-1.5 py-1.5 text-center w-10">
                 S.NO
               </th>
@@ -316,26 +327,26 @@ export function FormalQuoteDocument({ quotation, tenant }) {
                 key={r._id || i}
                 className={i % 2 === 0 ? 'bg-white' : 'bg-[#f0fdfa]'}
               >
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-center tabular-nums">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-center tabular-nums text-[#1c1918]">
                   {i + 1}
                 </td>
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 font-medium">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 font-medium text-[#1c1918]">
                   {r.name || '—'}
                 </td>
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right tabular-nums">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right tabular-nums text-[#1c1918]">
                   {inrDec(r.woodWorks)}
                 </td>
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right tabular-nums">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right tabular-nums text-[#1c1918]">
                   {Number(r.accessoriesAmount)
                     ? inrDec(r.accessoriesAmount)
                     : '₹ -'}
                 </td>
-                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right font-semibold tabular-nums">
+                <td className="border border-[#e6ded2] px-1.5 py-1.5 text-right font-semibold tabular-nums text-[#1c1918]">
                   {inr(r.amount)}
                 </td>
               </tr>
             ))}
-            <tr className="bg-[#0f766e] font-bold text-white">
+            <tr className="bg-[#0f766e] font-bold text-[#ffffff]">
               <td
                 colSpan={4}
                 className="border border-[#0d5f58] px-1.5 py-1.5 text-right uppercase"
@@ -350,10 +361,10 @@ export function FormalQuoteDocument({ quotation, tenant }) {
         </table>
 
         <div className="mb-3 rounded-sm border border-[#e6ded2]">
-          <div className="bg-[#1c1918] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-            Special Notes and Instructions
+          <div className="bg-[#1c1918] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#ffffff]">
+            {specialNotesTitle}
           </div>
-          <ul className="space-y-0.5 px-2.5 py-2 text-[8.5px] leading-snug text-[#3f3a36]">
+          <ul className="space-y-0.5 px-2.5 py-2 text-[8.5px] leading-snug text-[#1c1918]">
             {notes
               .filter((n) => String(n).trim())
               .map((n, i) => (
@@ -370,41 +381,40 @@ export function FormalQuoteDocument({ quotation, tenant }) {
           ) : null}
         </div>
 
-        {/* Compact payment strip — matches PDF: :% · amount · Subtotal */}
-        <div className="mb-3 w-full max-w-[320px] overflow-hidden rounded-sm border border-[#e6ded2]">
-          <div className="bg-[#c45c26] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-            Payment details
+        <div className="mb-3 w-full max-w-[280px] overflow-hidden rounded-sm border border-[#e6ded2]">
+          <div className="bg-[#c45c26] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#ffffff]">
+            {paymentDetailsTitle}
           </div>
           <table className="w-full border-collapse text-[9px]">
             <tbody>
               {payments.map((p, i) => {
-                const right =
-                  String(p.label || '').trim().length <= 12
-                    ? String(p.label || '').trim() ||
-                      (i < 2 ? 'Subtotal' : '0.00 %')
-                    : i < 2
-                      ? 'Subtotal'
-                      : '0.00 %'
+                const label = String(p.label || '').trim()
+                const showLabel =
+                  label &&
+                  !/^subtotal$/i.test(label) &&
+                  !/^0\.00\s*%$/i.test(label) &&
+                  !/^total$/i.test(label)
                 return (
                   <tr key={p._id || i} className="border-b border-[#e6ded2]">
-                    <td className="w-12 px-2 py-1 font-semibold text-[#c45c26]">
+                    <td className="px-2 py-1 font-semibold text-[#c45c26]">
+                      {showLabel ? (
+                        <span className="mr-2 font-medium text-[#1c1918]">
+                          {label}
+                        </span>
+                      ) : null}
                       :{p.percent}%
                     </td>
-                    <td className="px-2 py-1 text-right font-semibold tabular-nums">
+                    <td className="px-2 py-1 text-right font-semibold tabular-nums text-[#1c1918]">
                       {inr(p.amount)}
-                    </td>
-                    <td className="w-16 px-2 py-1 text-right text-[#6b6560]">
-                      {right}
                     </td>
                   </tr>
                 )
               })}
-              <tr className="bg-[#fff7ed] font-bold">
+              <tr className="bg-[#fff7ed] font-bold text-[#1c1918]">
                 <td className="px-2 py-1.5">Total</td>
                 <td className="px-2 py-1.5 text-right tabular-nums">
                   {inr(grand)}
                 </td>
-                <td className="px-2 py-1.5 text-right text-[#6b6560]">Total</td>
               </tr>
             </tbody>
           </table>
@@ -412,13 +422,13 @@ export function FormalQuoteDocument({ quotation, tenant }) {
 
         <div className="mt-4 grid grid-cols-2 gap-8">
           <div>
-            <p className="text-[10px] font-semibold">
+            <p className="text-[10px] font-semibold text-[#1c1918]">
               {quotation.customerSignatureLabel || 'Customer Signature:'}
             </p>
             <div className="mt-10 border-b border-[#1c1918]" />
           </div>
           <div>
-            <p className="text-[10px] font-semibold">
+            <p className="text-[10px] font-semibold text-[#1c1918]">
               {quotation.companySignatureLabel ||
                 'Founder And CEO Signature:'}
             </p>
@@ -433,7 +443,6 @@ export function FormalQuoteDocument({ quotation, tenant }) {
         />
       </article>
 
-      {/* ─── Detail pages: room tables ─── */}
       {detailPages.map((chunk, pi) => (
         <article
           key={`detail-${pi}`}
@@ -454,7 +463,11 @@ export function FormalQuoteDocument({ quotation, tenant }) {
             </p>
           ) : (
             chunk.map((room, ri) => (
-              <RoomTable key={room._id || `${pi}-${ri}`} room={room} />
+              <RoomTable
+                key={room._id || `${pi}-${ri}`}
+                room={room}
+                roomSummaryLabel={roomSummaryLabel}
+              />
             ))
           )}
           <PageFoot
@@ -465,17 +478,16 @@ export function FormalQuoteDocument({ quotation, tenant }) {
         </article>
       ))}
 
-      {/* ─── Client scope ─── */}
       {annexPages.includes('scope') ? (
         <article
           className={`${SHEET} flex min-h-[281mm] flex-col p-5 shadow-lg`}
         >
-          <div className="mb-3 bg-[#1c1918] px-3 py-2 text-[12px] font-bold uppercase tracking-wide text-white">
-            Client&apos;s Scope Of work Details
+          <div className="mb-3 bg-[#1c1918] px-3 py-2 text-[12px] font-bold uppercase tracking-wide text-[#ffffff]">
+            {clientScopeTitle}
           </div>
           <table className="w-full border-collapse text-[10px]">
             <thead>
-              <tr className="bg-[#c45c26] text-white">
+              <tr className="bg-[#c45c26] text-[#ffffff]">
                 <th className="border border-[#a34a1c] px-2 py-1.5 text-center w-12">
                   S.NO
                 </th>
@@ -488,28 +500,30 @@ export function FormalQuoteDocument({ quotation, tenant }) {
               {clientScope
                 .filter((row) => String(row).trim())
                 .map((row, i) => (
-                <tr
-                  key={i}
-                  className={i % 2 === 0 ? 'bg-white' : 'bg-[#faf7f2]'}
-                >
-                  <td className="border border-[#e6ded2] px-2 py-2 text-center tabular-nums">
-                    {i + 1}
-                  </td>
-                  <td className="border border-[#e6ded2] px-2 py-2">{row}</td>
-                </tr>
-              ))}
+                  <tr
+                    key={i}
+                    className={i % 2 === 0 ? 'bg-white' : 'bg-[#faf7f2]'}
+                  >
+                    <td className="border border-[#e6ded2] px-2 py-2 text-center tabular-nums text-[#1c1918]">
+                      {i + 1}
+                    </td>
+                    <td className="border border-[#e6ded2] px-2 py-2 text-[#1c1918]">
+                      {row}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
 
           <div className="mt-8 grid grid-cols-2 gap-8">
             <div>
-              <p className="text-[10px] font-semibold">
+              <p className="text-[10px] font-semibold text-[#1c1918]">
                 {quotation.customerSignatureLabel || 'Customer Signature:'}
               </p>
               <div className="mt-10 border-b border-[#1c1918]" />
             </div>
             <div>
-              <p className="text-[10px] font-semibold">
+              <p className="text-[10px] font-semibold text-[#1c1918]">
                 {quotation.companySignatureLabel ||
                   'Founder And CEO Signature:'}
               </p>
@@ -518,7 +532,7 @@ export function FormalQuoteDocument({ quotation, tenant }) {
           </div>
 
           {(quotation.enquiryContact || quotation.enquiryPhone) && (
-            <p className="mt-6 text-[10px] text-[#3f3a36]">
+            <p className="mt-6 text-[10px] text-[#1c1918]">
               If you have any enquiries concerning this quote, please contact{' '}
               <span className="font-semibold">
                 {quotation.enquiryContact || 'us'}
@@ -538,19 +552,18 @@ export function FormalQuoteDocument({ quotation, tenant }) {
         </article>
       ) : null}
 
-      {/* ─── Specs + Terms ─── */}
       {annexPages.includes('specs') ? (
         <article
           className={`${SHEET} flex min-h-[281mm] flex-col p-5 shadow-lg`}
         >
           {specGroups.map((g, gi) => (
             <div key={gi} className="mb-4">
-              <div className="mb-1 bg-[#0f766e] px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
+              <div className="mb-1 bg-[#0f766e] px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#ffffff]">
                 {g.category || 'SPECIFICATIONS'}
               </div>
               <table className="w-full border-collapse text-[9px]">
                 <thead>
-                  <tr className="bg-[#f4ebe0]">
+                  <tr className="bg-[#f4ebe0] text-[#1c1918]">
                     <th className="border border-[#e6ded2] px-1.5 py-1 text-center w-10">
                       Sr.No
                     </th>
@@ -565,13 +578,13 @@ export function FormalQuoteDocument({ quotation, tenant }) {
                 <tbody>
                   {g.rows.map((row, i) => (
                     <tr key={row._id || i}>
-                      <td className="border border-[#e6ded2] px-1.5 py-1 text-center tabular-nums">
+                      <td className="border border-[#e6ded2] px-1.5 py-1 text-center tabular-nums text-[#1c1918]">
                         {i + 1}
                       </td>
-                      <td className="border border-[#e6ded2] px-1.5 py-1 font-semibold">
+                      <td className="border border-[#e6ded2] px-1.5 py-1 font-semibold text-[#1c1918]">
                         {row.particulars}
                       </td>
-                      <td className="border border-[#e6ded2] px-1.5 py-1 whitespace-pre-line">
+                      <td className="border border-[#e6ded2] px-1.5 py-1 whitespace-pre-line text-[#1c1918]">
                         {row.description}
                       </td>
                     </tr>
@@ -583,26 +596,30 @@ export function FormalQuoteDocument({ quotation, tenant }) {
 
           {terms.length ? (
             <div className="mb-4">
-              <div className="mb-1 bg-[#1c1918] px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
-                Terms &amp; Conditions
+              <div className="mb-1 bg-[#1c1918] px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#ffffff]">
+                {termsTitle}
               </div>
-              <ol className="list-decimal space-y-1 pl-4 text-[9px] leading-relaxed text-[#3f3a36]">
+              <ol className="list-decimal space-y-1 pl-4 text-[9px] leading-relaxed text-[#1c1918]">
                 {terms
                   .filter((t) => String(t).trim())
                   .map((t, i) => (
-                  <li key={i}>{t}</li>
-                ))}
+                    <li key={i}>{t}</li>
+                  ))}
               </ol>
             </div>
           ) : null}
 
           <div className="mt-6 grid grid-cols-2 gap-8">
             <div>
-              <p className="text-[10px] font-semibold">Client&apos;s Signature</p>
+              <p className="text-[10px] font-semibold text-[#1c1918]">
+                Client&apos;s Signature
+              </p>
               <div className="mt-10 border-b border-[#1c1918]" />
             </div>
             <div>
-              <p className="text-[10px] font-semibold">Authorized signatory</p>
+              <p className="text-[10px] font-semibold text-[#1c1918]">
+                Authorized signatory
+              </p>
               <div className="mt-10 border-b border-[#1c1918]" />
             </div>
           </div>

@@ -1145,6 +1145,31 @@ body {
   }
 }
 
+/* Printable formal quotation — always keep designed ink/paper colors
+   (light theme remaps .text-white → dark ink, which hid section headers). */
+.formal-quote-sheet .text-white,
+.formal-quote-sheet .text-\[\#ffffff\],
+#formal-quote-print .text-white,
+#formal-quote-print .text-\[\#ffffff\] {
+  color: #ffffff !important;
+}
+.formal-quote-sheet .text-\[\#1c1918\],
+#formal-quote-print .text-\[\#1c1918\] {
+  color: #1c1918 !important;
+}
+.formal-quote-sheet .text-\[\#6b6560\],
+#formal-quote-print .text-\[\#6b6560\] {
+  color: #6b6560 !important;
+}
+.formal-quote-sheet .text-\[\#0f766e\],
+#formal-quote-print .text-\[\#0f766e\] {
+  color: #0f766e !important;
+}
+.formal-quote-sheet .text-\[\#c45c26\],
+#formal-quote-print .text-\[\#c45c26\] {
+  color: #c45c26 !important;
+}
+
 /* Light theme remaps .text-white to ink. Dark fills keep white labels —
    including :disabled (otherwise CTAs look like blank grey blocks). */
 [data-theme="light"] :is(
@@ -1153,9 +1178,12 @@ body {
   .bg-\[var\(--create-bg\)\],
   .bg-\[\#0b1220\],
   .bg-\[\#1c1917\],
+  .bg-\[\#1c1918\],
   .bg-\[\#1e2022\],
   .bg-\[\#33373b\],
   .bg-\[\#3ecf8e\],
+  .bg-\[\#0f766e\],
+  .bg-\[\#c45c26\],
   .bg-\[\#7B68EE\],
   .bg-black\/40,
   .bg-black\/45,
@@ -1170,9 +1198,12 @@ body {
   .bg-\[var\(--create-bg\)\],
   .bg-\[\#0b1220\],
   .bg-\[\#1c1917\],
+  .bg-\[\#1c1918\],
   .bg-\[\#1e2022\],
   .bg-\[\#33373b\],
   .bg-\[\#3ecf8e\],
+  .bg-\[\#0f766e\],
+  .bg-\[\#c45c26\],
   .bg-\[\#7B68EE\],
   .bg-black\/40,
   .bg-black\/45,
@@ -1187,8 +1218,11 @@ body {
   .bg-\[var\(--create-bg\)\],
   .bg-\[\#0b1220\],
   .bg-\[\#1c1917\],
+  .bg-\[\#1c1918\],
   .bg-\[\#1e2022\],
   .bg-\[\#33373b\],
+  .bg-\[\#0f766e\],
+  .bg-\[\#c45c26\],
   .bg-black\/40,
   .bg-black\/45,
   .bg-black\/50,
