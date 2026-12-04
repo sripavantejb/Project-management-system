@@ -41,6 +41,7 @@ import {
 } from './pages/project/ProjectModules'
 import { LeadsPage } from './pages/LeadsPage'
 import { FinancePage } from './pages/MoneyPage'
+import { ExpenseTrackerPage } from './pages/ExpenseTrackerPage'
 import { MaterialsPage } from './pages/MaterialsPage'
 import { BillingPage } from './pages/BillingPage'
 import { TaxInvoicesPage } from './pages/TaxInvoicesPage'
@@ -404,6 +405,26 @@ export default function App() {
                 <CapabilityGate capability="finance">
                   <PagePad>
                     <FinancePage />
+                  </PagePad>
+                </CapabilityGate>
+              }
+            />
+            <Route
+              path="/expenses/pending"
+              element={
+                <CapabilityGate capability="finance">
+                  <PagePad>
+                    <ExpenseTrackerPage />
+                  </PagePad>
+                </CapabilityGate>
+              }
+            />
+            <Route
+              path="/expenses"
+              element={
+                <CapabilityGate capability="finance">
+                  <PagePad>
+                    <ExpenseTrackerPage />
                   </PagePad>
                 </CapabilityGate>
               }

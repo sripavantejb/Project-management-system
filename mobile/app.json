@@ -3,7 +3,7 @@
     "name": "Clyro",
     "slug": "editco-media",
     "scheme": "cubic",
-    "version": "1.0.7",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "studio.cubic.mobile",
-      "versionCode": 9,
+      "versionCode": 12,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#000000",

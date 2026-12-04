@@ -323,7 +323,10 @@ function buildHtml({
         ? `<tr><td class="lbl">Discount</td><td class="val">− ${inr(quotation.discount)}</td></tr>`
         : ''
     }
-    <tr class="grand"><td>Grand total</td><td class="val">${inr(grand)}</td></tr>
+    <tr class="grand">
+      <td>Grand total</td>
+      <td class="val">${Number(quotation.discount) > 0 ? `<del>${inr(taxable + gstAmount)}</del><br>` : ''}${inr(grand)}</td>
+    </tr>
   </table>
 
   <div class="sign">

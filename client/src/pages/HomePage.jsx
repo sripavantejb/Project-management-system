@@ -18,17 +18,14 @@ import {
   MessageSquare,
   Search,
   History,
+  Trash2,
 } from 'lucide-react'
 import { api, useAuthStore } from '../lib/api'
 import { Avatar, EmptyState, SkeletonCard, toast } from '../components/ui'
 import { ToolbarPills } from '../components/layout/PageToolbar'
 import { TaskDetailPanel } from '../components/tasks/TaskDetailPanel'
 import { cn } from '../lib/utils'
-import {
-  getTaskStatus,
-  isLaterDue,
-  nextTaskStatus,
-} from '../lib/taskStatus'
+import { getTaskStatus, nextTaskStatus } from '../lib/taskStatus'
 import {
   clearGcalSession,
   fetchAllGoogleEvents,
@@ -135,6 +132,7 @@ export function HomePage() {
   const [selected, setSelected] = useState(null)
   const [quickAdd, setQuickAdd] = useState({ open: false, status: 'todo' })
   const [quickDraft, setQuickDraft] = useState('')
+  const [quickProject, setQuickProject] = useState('')
   const [assignedSearch, setAssignedSearch] = useState('')
   const [historySearch, setHistorySearch] = useState('')
   const [collapsed, setCollapsed] = useState({})
@@ -240,22 +238,55 @@ export function HomePage() {
     onSettled: invalidateHome,
   })
 
+  const { data: projectOptions } = useQuery({
+    queryKey: ['projects', 'quick-add'],
+    queryFn: () => api('/projects'),
+    enabled: quickAdd.open && view !== 'personal',
+    staleTime: 60_000,
+  })
+
   const createPersonalMut = useMutation({
-    mutationFn: ({ title, status }) =>
+    mutationFn: ({ title, status, projectId, personal }) =>
       api('/tasks', {
         method: 'POST',
         body: JSON.stringify({
           title,
-          isPersonal: true,
+          isPersonal: personal,
+          projectId: personal ? undefined : projectId,
+          assignee: user?._id,
           status: status || 'todo',
           priority: 'medium',
+          dueDate: view === 'today' ? new Date().toISOString() : undefined,
         }),
       }),
+    onSuccess: async ({ task }, { status, personal }) => {
+      if (!task?._id) {
+        toast('The server did not confirm task creation', { type: 'error' })
+        return
+      }
+
+      await Promise.all([
+        invalidateHome(),
+        qc.invalidateQueries({ queryKey: ['tasks'] }),
+      ])
+      setAssignedSearch('')
+      setCollapsed((columns) => ({ ...columns, [task.status || status]: false }))
+      setQuickDraft('')
+      setQuickProject('')
+      setQuickAdd({ open: false, status: 'todo' })
+
+      const visibleView = personal ? 'personal' : ['today', 'later'].includes(view) ? view : 'assigned'
+      if (view !== visibleView) setParams({ view: visibleView })
+      toast('Task added', { type: 'success' })
+    },
+    onError: (e) => toast(e.message, { type: 'error' }),
+  })
+
+  const deleteTask = useMutation({
+    mutationFn: (id) => api(`/tasks/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       invalidateHome()
-      setQuickDraft('')
-      setQuickAdd({ open: false, status: 'todo' })
-      toast('Task added', { type: 'success' })
+      toast('Task deleted', { type: 'success' })
     },
     onError: (e) => toast(e.message, { type: 'error' }),
   })
@@ -358,6 +389,15 @@ export function HomePage() {
     return map
   }, [tasks.assigned, assignedSearch])
 
+  const laterByStatus = useMemo(() => {
+    const map = { todo: [], in_progress: [], review: [] }
+    for (const task of [...(tasks.upcoming || []), ...(tasks.unscheduled || [])]) {
+      const status = map[task.status] ? task.status : 'todo'
+      map[status].push(task)
+    }
+    return map
+  }, [tasks.upcoming, tasks.unscheduled])
+
   const personalByStatus = useMemo(() => {
     const map = { todo: [], in_progress: [], review: [] }
     for (const t of tasks.personal || []) {
@@ -396,6 +436,11 @@ export function HomePage() {
     setCollapsed,
     onToggle: (id) => toggleTask.mutate(id),
     onOpenTask: openTask,
+    onDelete: ['owner', 'admin'].includes(user?.role) || user?.isPlatformAdmin
+      ? (id) => {
+          if (window.confirm('Delete this task?')) deleteTask.mutate(id)
+        }
+      : undefined,
     onAdd: (status) => setQuickAdd({ open: true, status }),
   }
 
@@ -532,6 +577,16 @@ export function HomePage() {
             />
           )}
 
+          {view === 'later' && (
+            <AssignedBoard
+              byStatus={laterByStatus}
+              search=""
+              setSearch={() => {}}
+              hideSearch
+              {...boardProps}
+            />
+          )}
+
           {view === 'personal' && (
             <AssignedBoard
               byStatus={personalByStatus}
@@ -603,11 +658,18 @@ export function HomePage() {
             setQuickAdd({ open: false, status: 'todo' })
             setQuickDraft('')
           }}
+          personal={view === 'personal'}
+          projects={projectOptions?.projects || []}
+          projectId={quickProject}
+          setProjectId={setQuickProject}
           onSubmit={() => {
-            if (!quickDraft.trim()) return
+            if (!quickDraft.trim() || createPersonalMut.isPending) return
+            const personal = view === 'personal' || !quickProject
             createPersonalMut.mutate({
               title: quickDraft.trim(),
               status: quickAdd.status,
+              projectId: personal ? undefined : quickProject,
+              personal,
             })
           }}
         />
@@ -659,6 +721,7 @@ function AssignedBoard({
   setCollapsed,
   onToggle,
   onOpenTask,
+  onDelete,
   onAdd,
   personal,
   hideSearch,
@@ -691,6 +754,7 @@ function AssignedBoard({
             }
             onToggle={onToggle}
             onOpenTask={onOpenTask}
+            onDelete={onDelete}
             onAdd={() => onAdd(col.key)}
             showProject={!personal}
           />
@@ -707,6 +771,7 @@ function BoardColumn({
   onToggleCollapse,
   onToggle,
   onOpenTask,
+  onDelete,
   onAdd,
   showProject,
 }) {
@@ -750,6 +815,7 @@ function BoardColumn({
                   showProject={showProject}
                   onToggle={() => onToggle(t._id)}
                   onOpen={() => onOpenTask(t)}
+                  onDelete={onDelete ? () => onDelete(t._id) : undefined}
                 />
               ))
             )}
@@ -768,7 +834,7 @@ function BoardColumn({
   )
 }
 
-function BoardTask({ task, showProject, onToggle, onOpen }) {
+function BoardTask({ task, showProject, onToggle, onOpen, onDelete }) {
   const status = task.status || 'todo'
   const next = nextTaskStatus(status)
   const due = dueMeta(task.dueDate)
@@ -811,6 +877,16 @@ function BoardTask({ task, showProject, onToggle, onOpen }) {
               .join(' · ') || (showProject ? '—' : 'Personal')}
           </p>
         </button>
+        {onDelete ? (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="mt-0.5 shrink-0 rounded-md p-1 text-secondary hover:bg-red-50 hover:text-red-600"
+            title="Delete task"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
       </div>
     </div>
   )
@@ -821,6 +897,7 @@ function TodayBoard({
   today,
   onToggle,
   onOpenTask,
+  onDelete,
   gcal,
 }) {
   return (
@@ -848,6 +925,7 @@ function TodayBoard({
                 showProject
                 onToggle={() => onToggle(t._id)}
                 onOpen={() => onOpenTask(t)}
+                onDelete={onDelete ? () => onDelete(t._id) : undefined}
               />
             ))
           )}
@@ -877,6 +955,7 @@ function TodayBoard({
                 showProject
                 onToggle={() => onToggle(t._id)}
                 onOpen={() => onOpenTask(t)}
+                onDelete={onDelete ? () => onDelete(t._id) : undefined}
               />
             ))
           )}
@@ -896,6 +975,7 @@ function Overview({
   priorities,
   onToggle,
   onOpenTask,
+  onDelete,
   onAdd,
   go,
   gcal,
@@ -927,6 +1007,7 @@ function Overview({
             onToggleCollapse={() => {}}
             onToggle={onToggle}
             onOpenTask={onOpenTask}
+            onDelete={onDelete}
             onAdd={() => onAdd(col.key)}
             showProject
           />
@@ -1284,7 +1365,18 @@ function AgendaPanel({
   )
 }
 
-function QuickAddBar({ status, draft, setDraft, loading, onClose, onSubmit }) {
+function QuickAddBar({
+  status,
+  draft,
+  setDraft,
+  loading,
+  onClose,
+  onSubmit,
+  personal,
+  projects,
+  projectId,
+  setProjectId,
+}) {
   const meta = getTaskStatus(status)
   return (
     <div className="shrink-0 border-t border-border bg-surface px-4 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.04)] sm:px-6">
@@ -1298,6 +1390,21 @@ function QuickAddBar({ status, draft, setDraft, loading, onClose, onSubmit }) {
         <span className="rounded-md bg-surface-raised px-2 py-1 text-[10px] font-semibold text-secondary">
           {meta.shortLabel}
         </span>
+        {!personal ? (
+          <select
+            value={projectId}
+            aria-label="Task project"
+            onChange={(e) => setProjectId(e.target.value)}
+            className="h-10 max-w-[220px] rounded-[10px] border border-border bg-surface-raised px-2 text-[12px] text-primary outline-none"
+          >
+            <option value="">Personal task</option>
+            {projects.map((project) => (
+              <option key={project._id} value={project._id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <input
           autoFocus
           value={draft}

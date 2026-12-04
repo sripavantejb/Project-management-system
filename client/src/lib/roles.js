@@ -34,6 +34,7 @@ export const ACCESS_TOGGLES = [
   { key: 'portfolio', label: 'Dashboard + Reports pages', group: 'Modules' },
   { key: 'impact', label: 'Impact Points leaderboard', group: 'Modules' },
   { key: 'people', label: 'People directory', group: 'Company' },
+  { key: 'liveBoard', label: 'Live dashboard', group: 'Work' },
 ]
 
 const ALL_PERMISSION_KEYS = ACCESS_TOGGLES.map((item) => item.key)
@@ -50,29 +51,30 @@ export function defaultPermissionsForRole(role, customRoles = [], _seen = null) 
       'tasks.manage': true,
       people: true,
       impact: true,
+      liveBoard: true,
     }
   }
   if (['project_manager', 'designer', 'site_supervisor'].includes(role)) {
-    return { impact: true }
+    return { impact: true, liveBoard: true }
   }
   if (role === 'client' || role === 'vendor') {
     return {}
   }
   // Department templates used as “Based on” for custom roles
   if (role === 'dept_design') {
-    return { impact: true, boq: true, 'files.manage': true, 'tasks.create': true }
+    return { impact: true, boq: true, 'files.manage': true, 'tasks.create': true, liveBoard: true }
   }
   if (role === 'dept_site') {
-    return { impact: true, site: true, 'tasks.create': true, 'tasks.manage': true }
+    return { impact: true, site: true, 'tasks.create': true, 'tasks.manage': true, liveBoard: true }
   }
   if (role === 'dept_procurement') {
-    return { impact: true, procurement: true, 'tasks.create': true }
+    return { impact: true, procurement: true, 'tasks.create': true, liveBoard: true }
   }
   if (role === 'dept_accounts') {
-    return { impact: true, finance: true }
+    return { impact: true, finance: true, liveBoard: true }
   }
   if (role === 'dept_sales') {
-    return { impact: true, leads: true }
+    return { impact: true, leads: true, liveBoard: true }
   }
   if (role === 'dept_admin') {
     return {
@@ -80,6 +82,7 @@ export function defaultPermissionsForRole(role, customRoles = [], _seen = null) 
       people: true,
       'projects.create': true,
       'tasks.create': true,
+      liveBoard: true,
     }
   }
   const custom = (customRoles || []).find((r) => r.key === role)
@@ -227,7 +230,7 @@ export function capabilitiesForUser(user, tenant = null) {
     inventory: companyAdmin || !!user.isPlatformAdmin,
     projects: true,
     myWork: staffWork,
-    liveBoard: staffWork,
+    liveBoard: staffWork && !!permissions.liveBoard,
     attendance: staffWork,
     inbox: true,
     settings: true,

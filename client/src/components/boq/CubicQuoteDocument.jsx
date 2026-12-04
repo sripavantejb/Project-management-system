@@ -507,7 +507,20 @@ function TotalsBlock({ subtotal, charges, chargesLabel, taxable, gst, gstAmount,
         {Number(discount) > 0 ? (
           <Row label="Discount" value={`− ${formatInr(discount)}`} />
         ) : null}
-        <Row label="Grand Total" value={formatInr(grand)} strong rule mauve={commercial} />
+        <Row
+          label="Grand Total"
+          value={
+            Number(discount) > 0 ? (
+              <span className="flex flex-col items-end">
+                <del className="font-normal">{formatInr(taxable + gstAmount)}</del>
+                {formatInr(grand)}
+              </span>
+            ) : formatInr(grand)
+          }
+          strong
+          rule
+          mauve={commercial}
+        />
       </div>
     </div>
   )

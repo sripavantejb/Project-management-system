@@ -13,6 +13,7 @@ export {
   Rfq,
   Expense,
   Payment,
+  ClientReceipt,
   SiteUpdate,
   Snag,
 } from './ProcurementFinance.js'

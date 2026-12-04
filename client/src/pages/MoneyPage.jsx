@@ -421,6 +421,24 @@ export function FinancePage() {
               note={`${formatInr(d?.committedAmount || 0)} committed`}
             />
             <ConnectChip
+              to="/expenses"
+              icon={ReceiptIndianRupee}
+              label="Expense ledger"
+              note="Every spend, with payee and method"
+            />
+            <ConnectChip
+              to="/expenses/pending"
+              icon={Clock3}
+              label="Pending collections"
+              note="Contract vs received vs still due"
+            />
+            <ConnectChip
+              to="/billing/tax-invoices"
+              icon={FileSpreadsheet}
+              label="Tax invoices"
+              note="Raise GST for the amount collected"
+            />
+            <ConnectChip
               to="/billing"
               icon={Receipt}
               label="Vendor billing"

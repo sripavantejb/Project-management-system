@@ -25,7 +25,7 @@ import { motion } from 'framer-motion'
 import { FadeIn } from '../components/motion/FadeIn'
 
 const TABS = [
-  { id: 'primary', label: 'Primary', icon: Inbox },
+  { id: 'primary', label: 'Notifications', icon: Inbox },
   { id: 'mail', label: 'Company Mail', icon: Mail },
   { id: 'later', label: 'Later', icon: Clock3 },
   { id: 'cleared', label: 'Cleared', icon: CheckCheck },
@@ -164,7 +164,7 @@ function MarkAllReadButton() {
 function PrimaryNotifications({ mode = 'primary' }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const { data } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api('/notifications'),
   })
@@ -217,6 +217,18 @@ function PrimaryNotifications({ mode = 'primary' }) {
     } catch (e) {
       toast(e.message, { type: 'error' })
     }
+  }
+
+  if (isPending) return <EmptyInbox title="Loading notifications" />
+  if (isError && !data) {
+    return (
+      <div className="p-4 text-sm text-secondary" role="alert">
+        Could not load notifications.
+        <button type="button" className="ml-2 font-semibold text-accent" onClick={() => refetch()}>
+          Retry
+        </button>
+      </div>
+    )
   }
 
   if (!items.length) {

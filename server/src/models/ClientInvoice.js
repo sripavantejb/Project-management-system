@@ -101,7 +101,7 @@ const clientInvoiceSchema = new mongoose.Schema(
       default:
         'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
     },
-    jurisdiction: { type: String, default: 'SUBJECT TO HYDERABAD JURISDICTION' },
+    jurisdiction: { type: String, default: 'Subject to applicable jurisdiction' },
     notes: { type: String, default: '' },
 
     taxableAmount: { type: Number, default: 0 },

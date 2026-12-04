@@ -68,9 +68,9 @@ export function TaxInvoicesScreen({ navigation }: Props) {
   const createBlank = useMutation({
     mutationFn: () =>
       taxInvoicesApi.create({
-        invoiceNumber: `CAPL-${(data?.length || 0) + 1}`,
+        invoiceNumber: `INV-${(data?.length || 0) + 1}`,
         items: [
-          { description: '', hsnSac: '998391', gstRate: 18, qty: 1, unit: 'LS', rate: 0, amount: 0 },
+          { description: '', hsnSac: '', gstRate: 18, qty: 1, unit: 'LS', rate: 0, amount: 0 },
         ],
       }),
     onSuccess: (invoice) => {

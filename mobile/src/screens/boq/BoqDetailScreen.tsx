@@ -309,6 +309,21 @@ export function BoqDetailScreen({ route, navigation }: Props) {
   const actions: { label: string; run: () => void }[] = [
     { label: 'Share as PDF', run: sharePdfAction },
     { label: 'Print', run: printAction },
+    {
+      label: 'Duplicate quotation',
+      run: async () => {
+        setBusy('duplicate')
+        try {
+          const copy = await boqApi.duplicate(quotationId)
+          await queryClient.invalidateQueries({ queryKey: ['quotations'] })
+          navigation.push('BoqDetail', { quotationId: copy._id })
+        } catch (error) {
+          Alert.alert('Could not duplicate', error instanceof Error ? error.message : 'Try again.')
+        } finally {
+          setBusy(null)
+        }
+      },
+    },
     { label: 'Version history', run: () => setHistoryOpen(true) },
     {
       label: 'Convert to tax invoice',
@@ -531,7 +546,14 @@ export function BoqDetailScreen({ route, navigation }: Props) {
               ) : null}
               <View style={[styles.totalRow, styles.grandRow]}>
                 <Text style={styles.grandLabel}>Grand total</Text>
-                <Text style={styles.grandValue}>{formatInr(quotation.grandTotal)}</Text>
+                <View style={{ alignItems: 'flex-end' }}>
+              {quotation.discount > 0 && (
+                <Text style={[styles.totalLabel, { textDecorationLine: 'line-through' }]}>
+                  {formatInr(quotation.subtotal + chargesAmount + gstAmount)}
+                </Text>
+              )}
+              <Text style={styles.grandValue}>{formatInr(quotation.grandTotal)}</Text>
+            </View>
               </View>
             </SurfaceCard>
           </View>

@@ -63,7 +63,12 @@ export function MyWorkViews({
   if (view === 'today') tasks = [...data.tasks.overdue, ...data.tasks.today].filter((t) => t.status !== 'done').filter(match)
   if (view === 'personal') tasks = (data.tasks.personal || []).filter(match)
   if (view === 'history') tasks = data.tasks.done.filter(match)
-  if (view === 'all') tasks = [...data.tasks.assigned, ...data.tasks.today].filter((t) => t.status !== 'done').filter(match)
+  if (view === 'all') {
+    const openTasks = [...data.tasks.assigned, ...(data.tasks.personal || []), ...data.tasks.today]
+    tasks = [...new Map(openTasks.map((task) => [task._id, task])).values()]
+      .filter((task) => task.status !== 'done')
+      .filter(match)
+  }
 
   const isKanban = view === 'assigned' || view === 'personal' || view === 'all'
 

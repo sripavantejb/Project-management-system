@@ -709,6 +709,31 @@ router.post(
   }),
 )
 
+router.post(
+  '/quotations/:id/duplicate',
+  requireAuth,
+  requirePermission('boq'),
+  asyncHandler(async (req, res) => {
+    const source = await Quotation.findById(req.params.id).lean()
+    assertTenantDoc(source, req, 'Quotation')
+    if (source.projectId) await assertProjectAccess(req, source.projectId)
+
+    const {
+      projectId, leadId, title, versionLabel, boqType, items, spaces, measurements,
+      docMeta, attachments, chargesPercent, chargesLabel, gstPercent, discount,
+    } = source
+    const totals = quotationTotals({ items, chargesPercent, gstPercent, discount })
+    const quotation = await Quotation.create(withTenant(req, {
+      projectId, leadId, title, versionLabel: `${versionLabel || 'Standard'} (copy)`,
+      boqType, items, spaces, measurements, docMeta, attachments,
+      chargesPercent, chargesLabel, gstPercent, discount, ...totals,
+      status: 'draft',
+      createdBy: req.user._id,
+    }))
+    res.status(201).json({ success: true, quotation })
+  }),
+)
+
 router.patch(
   '/quotations/:id',
   requireAuth,

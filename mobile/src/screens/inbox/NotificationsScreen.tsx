@@ -124,7 +124,7 @@ export function NotificationsScreen() {
   })
 
   const chromeProps = {
-    title: "Alerts",
+    title: "Notifications",
     subtitle: "Assignments and mentions",
     subtitleIcon: 'notifications-outline' as const,
   }

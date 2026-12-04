@@ -66,9 +66,11 @@ export function CreateTaskScreen({ route, navigation }: Props) {
         checklist: checks.map((text) => ({ text, done: false })),
       })
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['home'] })
-      queryClient.invalidateQueries({ queryKey: ['tasks', projectId] })
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['home'] }),
+        queryClient.invalidateQueries({ queryKey: ['tasks'] }),
+      ])
       navigation.goBack()
     },
     onError: (err: unknown) => setError(isApiError(err) ? err.message : 'Could not create task'),

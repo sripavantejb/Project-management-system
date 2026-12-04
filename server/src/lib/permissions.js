@@ -17,6 +17,7 @@ export const PERMISSION_KEYS = [
   'portfolio',
   'people',
   'impact',
+  'liveBoard',
 ]
 
 const ALL_ENABLED = Object.fromEntries(PERMISSION_KEYS.map((key) => [key, true]))
@@ -31,40 +32,47 @@ const ROLE_DEFAULTS = {
     'tasks.manage': true,
     people: true,
     impact: true,
+    liveBoard: true,
   },
-  project_manager: { impact: true },
-  designer: { impact: true },
-  site_supervisor: { impact: true },
+  project_manager: { impact: true, liveBoard: true },
+  designer: { impact: true, liveBoard: true },
+  site_supervisor: { impact: true, liveBoard: true },
   dept_design: {
     impact: true,
     boq: true,
     'files.manage': true,
     'tasks.create': true,
+    liveBoard: true,
   },
   dept_site: {
     impact: true,
     site: true,
     'tasks.create': true,
     'tasks.manage': true,
+    liveBoard: true,
   },
   dept_procurement: {
     impact: true,
     procurement: true,
     'tasks.create': true,
+    liveBoard: true,
   },
   dept_accounts: {
     impact: true,
     finance: true,
+    liveBoard: true,
   },
   dept_sales: {
     impact: true,
     leads: true,
+    liveBoard: true,
   },
   dept_admin: {
     impact: true,
     people: true,
     'projects.create': true,
     'tasks.create': true,
+    liveBoard: true,
   },
 }
 

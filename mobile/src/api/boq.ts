@@ -24,6 +24,9 @@ export const boqApi = {
   create: (payload: CreateQuotationPayload) =>
     http.post<{ success: true; quotation: Quotation }>('/quotations', payload).then((r) => r.data.quotation),
 
+  duplicate: (id: string) =>
+    http.post<{ success: true; quotation: Quotation }>(`/quotations/${id}/duplicate`).then((r) => r.data.quotation),
+
   update: (id: string, payload: Partial<Quotation>) =>
     http.patch<{ success: true; quotation: Quotation }>(`/quotations/${id}`, payload).then((r) => r.data.quotation),
 

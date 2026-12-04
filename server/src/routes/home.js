@@ -26,20 +26,27 @@ router.get(
 
     const tf = (extra) => tenantFilter(req, extra)
 
-    /** One open-task query replaces 7 overlapping Task.find calls. */
+    /** Assigned work and personal tasks are queried apart so a busy
+     *  assigned list cannot push a new personal task off the 120 cap. */
     const mineOpen = {
       status: { $ne: 'done' },
+      isPersonal: { $ne: true },
       $or: [
-        { assignee: userId, isPersonal: { $ne: true } },
-        {
-          isPersonal: true,
-          $or: [{ assignee: userId }, { createdBy: userId }],
-        },
+        { assignee: userId },
+        { createdBy: userId },
+        { assignedBy: userId },
+        { participants: userId },
       ],
+    }
+    const personalOpen = {
+      status: { $ne: 'done' },
+      isPersonal: true,
+      $or: [{ assignee: userId }, { createdBy: userId }],
     }
 
     const [
       openTasks,
+      personalTasks,
       done,
       delegated,
       assignedComments,
@@ -49,8 +56,13 @@ router.get(
     ] = await Promise.all([
       Task.find(tf(mineOpen))
         .populate(populateTask)
-        .sort({ status: 1, dueDate: 1, updatedAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .limit(120)
+        .lean(),
+      Task.find(tf(personalOpen))
+        .populate(populateTask)
+        .sort({ updatedAt: -1 })
+        .limit(80)
         .lean(),
       Task.find(
         tf({
@@ -121,11 +133,10 @@ router.get(
     const overdue = []
     const next = []
     const unscheduled = []
-    const personal = []
+    const personal = personalTasks
     const priorities = []
 
-    for (const t of openTasks) {
-      if (t.isPersonal) personal.push(t)
+    for (const t of [...openTasks, ...personalTasks]) {
       if (t.priority === 'urgent' || t.priority === 'high') priorities.push(t)
 
       if (!t.dueDate) {

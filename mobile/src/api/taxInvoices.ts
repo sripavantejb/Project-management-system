@@ -22,6 +22,9 @@ export const taxInvoicesApi = {
       .post<{ success: true; invoice: TaxInvoice }>(`/tax-invoices/from-quotation/${quotationId}`, {})
       .then((r) => r.data.invoice),
 
+  duplicate: (id: string) =>
+    http.post<{ success: true; invoice: TaxInvoice }>(`/tax-invoices/${id}/duplicate`).then((r) => r.data.invoice),
+
   update: (id: string, payload: TaxInvoiceDraft) =>
     http.patch<{ success: true; invoice: TaxInvoice }>(`/tax-invoices/${id}`, payload).then((r) => r.data.invoice),
 

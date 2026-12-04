@@ -31,6 +31,7 @@ import procurementFlowRoutes from './routes/procurementFlow.js'
 import mediaRoutes from './routes/media.js'
 import workspaceSettingsRoutes from './routes/workspaceSettings.js'
 import attendanceRoutes from './routes/attendance.js'
+import expenseTrackerRoutes from './routes/expenseTracker.js'
 import publicBoqRoutes from './routes/publicBoq.js'
 
 import { registerSocketAuth, registerSocketHandlers } from './lib/socketAuth.js'
@@ -51,7 +52,8 @@ function parseOrigins() {
 export const allowedOrigins = parseOrigins()
 
 export function corsOrigin(origin, callback) {
-  if (!origin || allowedOrigins.includes(origin)) {
+  const localDev = /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || '')
+  if (!origin || allowedOrigins.includes(origin) || localDev) {
     callback(null, true)
     return
   }
@@ -162,6 +164,7 @@ export function createApp({ enableSockets = true } = {}) {
   app.use('/api/approvals', approvalRoutes)
   app.use('/api/company-admin', companyAdminRoutes)
   app.use('/api', moduleRoutes)
+  app.use('/api', expenseTrackerRoutes)
   app.use('/api', impactRoutes)
   app.use('/api', inventoryRoutes)
   app.use('/api', rfqRoutes)

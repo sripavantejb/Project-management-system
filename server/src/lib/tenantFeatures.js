@@ -98,6 +98,7 @@ const FEATURE_TO_PERMISSIONS = {
   people: ['people'],
   impact: ['impact'],
   inventory: ['inventory'],
+  liveBoard: ['liveBoard'],
 }
 
 export function applyTenantFeatureLimits(userPermissions, tenant) {

@@ -1,6 +1,8 @@
 import { NestedChrome } from '../../components/NestedChrome'
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import { useAuthStore } from '../../store/authStore'
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { Avatar } from '../../components/Avatar'
 import { Input } from '../../components/Input'
@@ -44,6 +46,9 @@ export function TaskDetailScreen({ route }: Props) {
   const styles = useMemo(() => createStyles(colors, pagePadding), [colors, pagePadding])
 
   const { taskId } = route.params
+  const navigation = useNavigation()
+  const user = useAuthStore((state) => state.user)
+  const canDelete = user?.role === 'owner' || user?.role === 'admin' || user?.isPlatformAdmin
   const queryClient = useQueryClient()
   const [comment, setComment] = useState('')
   const [checkDraft, setCheckDraft] = useState('')
@@ -61,6 +66,17 @@ export function TaskDetailScreen({ route }: Props) {
     queryClient.invalidateQueries({ queryKey: ['tasks'] })
     queryClient.invalidateQueries({ queryKey: ['active-timer'] })
   }
+
+  const remove = useMutation({
+    mutationFn: () => tasksApi.remove(taskId),
+    onSuccess: () => {
+      navigation.goBack()
+      for (const key of ['home', 'tasks', 'active-timer', 'live-board']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
+    onError: (error) => Alert.alert('Could not delete task', isApiError(error) ? error.message : 'Try again.'),
+  })
 
   const statusMutation = useMutation({
     mutationFn: (status: TaskStatus) => tasksApi.update(taskId, { status }),
@@ -165,6 +181,19 @@ export function TaskDetailScreen({ route }: Props) {
                 <Text style={styles.badgeText}>{STATUS_LABELS[task.status] || task.status}</Text>
               </View>
             </View>
+
+            {canDelete && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={remove.isPending}
+                onPress={() => Alert.alert('Delete task?', 'This action is permanent.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Delete', style: 'destructive', onPress: () => remove.mutate() },
+                ])}
+              >
+                <Text style={{ color: colors.danger, fontWeight: '600' }}>Delete task</Text>
+              </Pressable>
+            )}
 
             <View style={styles.metricBar}>
               <Pressable style={styles.metric} onPress={() => timerMutation.mutate()} disabled={timerMutation.isPending}>

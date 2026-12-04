@@ -29,11 +29,13 @@ export async function notifyUser(
     forceEmail,
     /** Skip email even if prefs say yes */
     skipEmail = false,
+    /** Collection reminders should still land for the person who recorded them. */
+    allowSelf = false,
   } = {},
 ) {
   if (!userId) return null
   const recipient = String(userId)
-  if (req.user && recipient === String(req.user._id)) return null
+  if (req.user && recipient === String(req.user._id) && !allowSelf) return null
 
   const tenantId = req.tenantId || req.user?.tenantId
   const settings = tenantId ? await getMailSettings(tenantId) : null
@@ -121,10 +123,13 @@ export async function notifyTaskAssignment(req, {
   }
 
   if (pref.notifyTarget && assigneeId) {
+    const selfAssigned = String(actorId) === String(assigneeId)
     await notifyUser(req, {
       userId: assigneeId,
       type: 'task_assigned',
-      title: `${actorName} assigned you a task`,
+      title: selfAssigned ? 'You assigned yourself a task' : `${actorName} assigned you a task`,
+      allowSelf: selfAssigned,
+      skipEmail: selfAssigned,
       body: taskTitle,
       projectId,
       link,

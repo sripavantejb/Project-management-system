@@ -209,7 +209,7 @@ export function HomeScreen({ navigation, route }: Props) {
   const myTasks = useMemo(() => {
     const seen = new Set<string>()
     const out: Task[] = []
-    for (const t of [...(data?.tasks.today || []), ...(data?.tasks.assigned || []), ...(data?.tasks.overdue || [])]) {
+    for (const t of [...(data?.tasks.today || []), ...(data?.tasks.assigned || []), ...(data?.tasks.personal || []), ...(data?.tasks.overdue || [])]) {
       if (t.status === 'done' || seen.has(t._id)) continue
       seen.add(t._id)
       out.push(t)
@@ -342,7 +342,10 @@ export function HomeScreen({ navigation, route }: Props) {
         color: colors.textPrimary,
         bg: colors.surfaceRaised,
         visible: caps.createTask,
-        onPress: () => navigation.navigate('CreateTask', { projectId: activeProjectId, isPersonal: !activeProjectId }),
+        onPress: () => {
+          setWorkView(activeProjectId ? 'assigned' : 'personal')
+          navigation.navigate('CreateTask', { projectId: activeProjectId ?? undefined, isPersonal: !activeProjectId })
+        },
       },
     ] as const
   ).filter((a) => a.visible)
@@ -432,6 +435,18 @@ export function HomeScreen({ navigation, route }: Props) {
           }
         >
           <View style={styles.sheet}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => goMore('Notifications')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 }}
+            >
+              <Ionicons name="notifications-outline" size={20} color={colors.textPrimary} />
+              <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>
+                Notifications{(alerts.data || []).some((item) => !item.read)
+                  ? ` (${(alerts.data || []).filter((item) => !item.read).length} unread)`
+                  : ''}
+              </Text>
+            </Pressable>
             <AttendanceStrip onOpen={() => goMore('Attendance')} />
             {workView === 'all' ? null : (
               <View style={{ marginBottom: spacing.md }}>
@@ -549,6 +564,7 @@ export function HomeScreen({ navigation, route }: Props) {
                   style={styles.postBtn}
                   onPress={() => {
                     setTasksOpen(false)
+                    setWorkView('personal')
                     navigation.navigate('CreateTask', { isPersonal: true })
                   }}
                 >

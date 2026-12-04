@@ -27,6 +27,7 @@ import {
   Trophy,
   Package,
   Receipt,
+  ReceiptIndianRupee,
   ChevronLeft,
   ChevronRight,
   Moon,
@@ -130,6 +131,12 @@ const ALL_PRIMARY_NAV = [
     capability: 'finance',
   },
   {
+    to: '/expenses',
+    label: 'Expenses',
+    icon: ReceiptIndianRupee,
+    capability: 'finance',
+  },
+  {
     to: '/billing',
     label: 'Billing',
     icon: Receipt,
@@ -201,6 +208,8 @@ export function AppShell({ children }) {
   const [projectModalOpen, setProjectModalOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileMenuRef = useRef(null)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const notificationsRef = useRef(null)
   const [timerTick, setTimerTick] = useState(() => Date.now())
   const qc = useQueryClient()
   const caps = capabilitiesForUser(user, tenant)
@@ -215,13 +224,13 @@ export function AppShell({ children }) {
   })
   const activeTimer = activeTimerData?.task || null
 
-  const { data: notifData } = useQuery({
+  const { data: notifData, isPending: notificationsLoading, isError: notificationsError, refetch: refetchNotifications } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api('/notifications'),
     refetchInterval: 10_000,
   })
-  const unreadCount = (notifData?.notifications || []).filter((n) => !n.read)
-    .length
+  const notifications = (notifData?.notifications || []).filter((item) => !item.cleared && !item.later)
+  const unreadCount = notifications.filter((item) => !item.read).length
 
   useEffect(() => {
     if (!activeTimer?.timeTrackingStartedAt) return undefined
@@ -232,7 +241,27 @@ export function AppShell({ children }) {
   useEffect(() => {
     setMobileNavOpen(false)
     setProfileMenuOpen(false)
+    setNotificationsOpen(false)
   }, [location.pathname, location.search])
+
+  useEffect(() => {
+    if (!notificationsOpen) return
+    const onPointerDown = (event) => {
+      if (!notificationsRef.current?.contains(event.target)) setNotificationsOpen(false)
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false)
+        notificationsRef.current?.querySelector('button')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [notificationsOpen])
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined
@@ -653,16 +682,77 @@ export function AppShell({ children }) {
                 <Moon className="h-4 w-4" strokeWidth={1.75} />
               )}
             </IconBtn>
-            <IconBtn title="Notifications" onClick={() => navigate('/inbox?tab=primary')}>
-              <span className="relative">
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#dc2626] px-1 text-[9px] font-bold text-white">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </span>
-            </IconBtn>
+            <div className="relative" ref={notificationsRef}>
+              <IconBtn
+                title="Notifications"
+                expanded={notificationsOpen}
+                onClick={() => {
+                  if (!notificationsOpen) void refetchNotifications()
+                  setNotificationsOpen((open) => !open)
+                }}
+              >
+                <span className="relative">
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#dc2626] px-1 text-[9px] font-bold text-white">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </span>
+              </IconBtn>
+              {notificationsOpen && (
+                <section
+                  aria-label="Notifications"
+                  className="fixed right-3 top-14 z-[90] w-[min(24rem,calc(100vw_-_1.5rem))] overflow-hidden rounded-xl border border-border bg-surface shadow-xl sm:absolute sm:right-0 sm:top-full"
+                >
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                    <h2 className="text-sm font-semibold">Notifications</h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotificationsOpen(false)
+                        navigate('/inbox?tab=primary')
+                      }}
+                      className="text-xs font-semibold text-accent"
+                    >
+                      Open inbox
+                    </button>
+                  </div>
+                  <div className="max-h-[min(24rem,65vh)] overflow-y-auto">
+                    {notificationsLoading && <p className="p-4 text-sm text-secondary">Loading notifications</p>}
+                    {notificationsError && !notifData && (
+                      <button type="button" onClick={() => refetchNotifications()} className="p-4 text-sm text-accent">
+                        Could not load notifications. Retry
+                      </button>
+                    )}
+                    {notifData && notifications.length === 0 && (
+                      <p className="p-4 text-sm text-secondary">No notifications yet.</p>
+                    )}
+                    {notifications.map((item) => (
+                      <button
+                        key={item._id}
+                        type="button"
+                        onClick={() => {
+                          setNotificationsOpen(false)
+                          if (!item.read) {
+                            api(`/notifications/${item._id}/read`, { method: 'PATCH' })
+                              .then(() => qc.invalidateQueries({ queryKey: ['notifications'] }))
+                              .catch(() => {})
+                          }
+                          navigate(item.link || '/inbox?tab=primary')
+                        }}
+                        className="block w-full border-b border-border px-4 py-3 text-left last:border-b-0 hover:bg-surface-raised"
+                      >
+                        <span className={cn('block text-sm', item.read ? 'text-secondary' : 'font-semibold text-primary')}>
+                          {item.title}
+                        </span>
+                        {item.body && <span className="mt-0.5 block text-xs text-secondary">{item.body}</span>}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
             <div className="relative ml-1" ref={profileMenuRef}>
               <button
                 type="button"
@@ -798,17 +888,19 @@ export function AppShell({ children }) {
         open={projectModalOpen}
         onClose={() => setProjectModalOpen(false)}
       />
-      <LiveNotificationCenter />
+      <LiveNotificationCenter notifications={notifData?.notifications} />
       <ComposeEmailModal />
     </div>
   )
 }
 
-function IconBtn({ children, title, onClick, className }) {
+function IconBtn({ children, title, onClick, className, expanded }) {
   return (
     <button
       type="button"
       title={title}
+      aria-label={title}
+      aria-expanded={expanded}
       onClick={onClick}
       className={cn(
         'flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--shell-text)] transition-[background-color,color,transform,opacity] duration-150 ease-out hover:bg-[var(--shell-hover)] hover:text-[var(--shell-text-strong)] active:scale-[0.97] active:opacity-80',
