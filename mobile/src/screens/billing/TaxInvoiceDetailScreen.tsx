@@ -111,6 +111,14 @@ export function TaxInvoiceDetailScreen({ route, navigation }: Props) {
       run: () => run('share', () => shareTaxInvoicePdf({ invoice: data!, tenant })),
     },
     { label: 'Print', run: () => run('print', () => printTaxInvoice({ invoice: data!, tenant })) },
+    {
+      label: 'Duplicate invoice',
+      run: () => run('duplicate invoice', async () => {
+        const copy = await taxInvoicesApi.duplicate(invoiceId)
+        await qc.invalidateQueries({ queryKey: ['tax-invoices'] })
+        navigation.push('TaxInvoiceDetail', { invoiceId: copy._id })
+      }),
+    },
     { label: 'Edit invoice', run: () => navigation.navigate('EditTaxInvoice', { invoiceId }) },
     {
       label: 'Delete invoice',

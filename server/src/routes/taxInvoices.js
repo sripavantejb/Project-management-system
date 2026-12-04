@@ -6,26 +6,33 @@ import { Project } from '../models/Project.js'
 import { Tenant } from '../models/Tenant.js'
 import { asyncHandler, AppError } from '../middleware/errorHandler.js'
 import { requireAuth } from '../middleware/auth.js'
-import { tenantFilter, withTenant } from '../middleware/tenant.js'
+import { tenantFilter, withTenant, assertTenantDoc } from '../middleware/tenant.js'
+import { assertProjectAccess } from '../lib/projectScope.js'
+import { budgetByProjectId } from '../lib/projectBudget.js'
+import { receivedByProject } from '../lib/collections.js'
+import { ClientReceipt } from '../models/ProcurementFinance.js'
 
 const router = express.Router()
 
 const DEFAULTS = {
-  companyName: 'CUBIC ASSOCIATES PRIVATE LIMITED',
-  companyAddress:
-    '320, East Avenue, Fifth Floor, Ayyappa Society Main Rd, VI Phase, Madhapur, Hyderabad, Telangana 500081',
-  companyGstin: '36AAJCC5637R1ZW',
-  companyStateName: 'Telangana',
-  companyStateCode: '36',
-  companyPhone: '040-40047888',
-  companyEmail: 'srinivas@cubicassociates.com',
-  companyWebsite: 'www.cubicassociates.com',
+  companyName: 'Company',
+  companyAddress: '',
+  companyGstin: '',
+  companyStateName: '',
+  companyStateCode: '',
+  companyPhone: '',
+  companyEmail: '',
+  companyWebsite: '',
+  declaration:
+    'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
+  jurisdiction: 'Subject to applicable jurisdiction',
+  signatoryTitle: 'Authorised Signatory',
   bank: {
-    accountName: 'CUBIC ASSOCIATES PRIVATE LIMITED',
-    bankName: 'HDFC BANK LTD',
+    accountName: '',
+    bankName: '',
     accountNo: '',
-    branch: 'Hitex Kondapur',
-    ifsc: 'HDFC0009628',
+    branch: '',
+    ifsc: '',
   },
 }
 
@@ -62,15 +69,43 @@ function computeTotals(doc) {
 }
 
 function mergeDefaults(body, tenant) {
+  const companyName = tenant?.name || DEFAULTS.companyName
   return {
     ...DEFAULTS,
-    companyName: tenant?.name?.toUpperCase() || DEFAULTS.companyName,
+    companyName,
     companyLogo: tenant?.logoUrl || '',
     ...body,
-    bank: { ...DEFAULTS.bank, ...(body.bank || {}) },
+    bank: {
+      ...DEFAULTS.bank,
+      accountName: companyName,
+      ...(body.bank || {}),
+    },
     consignee: body.consignee || {},
     buyer: body.buyer || {},
   }
+}
+
+/** Grand total stays equal to the amount collected; GST is backed out of it. */
+function inclusiveGst(grandTotal, gstPercent = 18) {
+  const grand = Math.round((Number(grandTotal) || 0) * 100) / 100
+  const taxable = Math.round((grand / (1 + gstPercent / 100)) * 100) / 100
+  const tax = Math.round((grand - taxable) * 100) / 100
+  const cgst = Math.round((tax / 2) * 100) / 100
+  return { taxable, cgst, sgst: Math.round((tax - cgst) * 100) / 100, igst: tax, grand }
+}
+
+async function nextInvoiceNumber(req) {
+  const existing = await ClientInvoice.find(tenantFilter(req, {}))
+    .select('invoiceNumber')
+    .lean()
+  const taken = new Set(existing.map((row) => String(row.invoiceNumber)))
+  let n = existing.length + 1
+  let invoiceNumber = `INV-${n}`
+  while (taken.has(invoiceNumber)) {
+    n += 1
+    invoiceNumber = `INV-${n}`
+  }
+  return invoiceNumber
 }
 
 const lineSchema = z.object({
@@ -148,7 +183,7 @@ router.post(
         const rate = Number(it.rate) || 0
         return {
           description: it.description,
-          hsnSac: it.hsnSac || '998391',
+          hsnSac: it.hsnSac || '',
           gstRate: Number(quotation.gstPercent) || 18,
           qty,
           unit: (it.unit || 'nos').toUpperCase(),
@@ -161,8 +196,7 @@ router.post(
     const buyerAddress =
       meta.clientAddress || project?.location || project?.address || ''
 
-    const count = await ClientInvoice.countDocuments(tenantFilter(req, {}))
-    const invoiceNumber = `CAPL-${count + 1}`
+    const invoiceNumber = await nextInvoiceNumber(req)
 
     const draft = mergeDefaults(
       {
@@ -197,6 +231,111 @@ router.post(
     )
 
     res.status(201).json({ success: true, invoice })
+  }),
+)
+
+router.post(
+  '/tax-invoices/from-collection/:projectId',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await assertProjectAccess(req, req.params.projectId)
+    const project = await Project.findById(req.params.projectId)
+      .select('name clientName location address clientGstin')
+      .lean()
+    assertTenantDoc(project, req, 'Project')
+
+    const [quotations, receipts, paidInvoices, prior] = await Promise.all([
+      Quotation.find(tenantFilter(req, { projectId: project._id }))
+        .select('projectId status grandTotal subtotal items chargesPercent gstPercent discount')
+        .lean(),
+      ClientReceipt.find(tenantFilter(req, { projectId: project._id }))
+        .select('projectId amount invoiceId')
+        .lean(),
+      ClientInvoice.find(tenantFilter(req, { projectId: project._id, status: 'paid' }))
+        .select('projectId grandTotal')
+        .lean(),
+      ClientInvoice.find(
+        tenantFilter(req, {
+          projectId: project._id,
+          referenceNo: `collection:${project._id}`,
+        }),
+      )
+        .sort({ createdAt: 1 })
+        .lean(),
+    ])
+
+    const quoted = budgetByProjectId([project], quotations).get(String(project._id)) || 0
+    const received = receivedByProject(receipts, paidInvoices).get(String(project._id)) || 0
+    const already = prior.reduce((sum, row) => sum + (Number(row.grandTotal) || 0), 0)
+    const billable = Math.round((received - already) * 100) / 100
+    if (billable <= 1) {
+      if (prior.length) {
+        return res.json({ success: true, invoice: prior[prior.length - 1], reused: true })
+      }
+      throw new AppError('Record a client payment before generating a tax invoice', 400)
+    }
+
+    const gst = inclusiveGst(billable, 18)
+    const tenant = req.tenant || (await Tenant.findById(req.tenantId))
+    const buyerName = project.clientName || project.name
+    const buyerAddress = project.location || project.address || ''
+    const portion =
+      quoted > 0 ? `${Math.round((received / quoted) * 100)}% collected` : 'Payment received'
+
+    const draft = mergeDefaults(
+      {
+        invoiceNumber: await nextInvoiceNumber(req),
+        invoiceDate: new Date(),
+        status: 'issued',
+        projectId: project._id,
+        referenceNo: `collection:${project._id}`,
+        modeOfPayment: 'As received',
+        notes: `${portion}. This invoice covers ${billable.toLocaleString('en-IN')} of the amount received, not the full contract.`,
+        items: [
+          {
+            description: `Part payment received for ${project.name}`,
+            hsnSac: '',
+            gstRate: 18,
+            qty: 1,
+            unit: 'LS',
+            rate: gst.taxable,
+            amount: gst.taxable,
+          },
+        ],
+        gstMode: 'cgst_sgst',
+        cgstPercent: 9,
+        sgstPercent: 9,
+        buyer: {
+          name: buyerName,
+          address: buyerAddress,
+          gstin: project.clientGstin || '',
+          stateName: '',
+          stateCode: '',
+        },
+        consignee: {
+          name: buyerName,
+          address: buyerAddress,
+          gstin: project.clientGstin || '',
+          stateName: '',
+          stateCode: '',
+        },
+        createdBy: req.user._id,
+      },
+      tenant,
+    )
+
+    const invoice = await ClientInvoice.create(
+      withTenant(req, {
+        ...draft,
+        taxableAmount: gst.taxable,
+        cgstAmount: gst.cgst,
+        sgstAmount: gst.sgst,
+        igstAmount: 0,
+        grandTotal: gst.grand,
+      }),
+    )
+
+    res.status(201).json({ success: true, invoice, quoted, received, billed: gst.grand })
   }),
 )
 
@@ -260,6 +399,35 @@ router.post(
       withTenant(req, { ...merged, ...totals }),
     )
     res.status(201).json({ success: true, invoice })
+  }),
+)
+
+router.post(
+  '/tax-invoices/:id/duplicate',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const source = await ClientInvoice.findOne(
+      tenantFilter(req, { _id: req.params.id }),
+    ).lean()
+    if (!source) throw new AppError('Tax invoice not found', 404)
+    const { _id, __v, createdAt, updatedAt, ...details } = source
+    if (details.referenceNo?.startsWith('collection:')) details.referenceNo = ''
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const invoice = await ClientInvoice.create(withTenant(req, {
+          ...details,
+          invoiceNumber: await nextInvoiceNumber(req),
+          invoiceDate: new Date(),
+          status: 'draft',
+          createdBy: req.user._id,
+        }))
+        return res.status(201).json({ success: true, invoice })
+      } catch (error) {
+        if (error.code !== 11000 || !error.keyPattern?.invoiceNumber) throw error
+      }
+    }
+    throw new AppError('Could not assign a document number. Try again.', 409)
   }),
 )
 

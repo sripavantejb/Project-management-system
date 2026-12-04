@@ -1249,6 +1249,16 @@ function BoqSheet({
     onError: (e) => toast(e.message, { type: 'error' }),
   })
 
+  const duplicate = useMutation({
+    mutationFn: () => api(`/quotations/${quotation._id}/duplicate`, { method: 'POST' }),
+    onSuccess: async ({ quotation: copy }) => {
+      await invalidate()
+      onCreated?.(copy._id)
+      toast('Quotation copied as a draft', { type: 'success' })
+    },
+    onError: (error) => toast(error.message, { type: 'error' }),
+  })
+
   const remove = useMutation({
     mutationFn: () => api(`/quotations/${quotation._id}`, { method: 'DELETE' }),
     onSuccess: async () => {
@@ -2575,6 +2585,11 @@ function BoqSheet({
             <p className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-[-0.03em] text-[#0b1220]">
               {formatInr(grand)}
             </p>
+            {Number(discount) > 0 && (
+              <p className="mt-1 text-xs tabular-nums text-secondary">
+                Original price <span className="line-through">{formatInr(taxable + gstAmount)}</span>
+              </p>
+            )}
 
             <div className="mt-4 space-y-2.5 border-t border-border pt-3 text-[12px]">
               <div className="flex items-center justify-between">
@@ -2684,6 +2699,14 @@ function BoqSheet({
               <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#9aa7ba]">
                 Workflow
               </h3>
+              <button
+                type="button"
+                className="mt-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50"
+                disabled={duplicate.isPending || save.isPending}
+                onClick={() => duplicate.mutate()}
+              >
+                Duplicate quotation
+              </button>
               <div className="mt-2.5 space-y-1">
                 <Step
                   index={1}
@@ -3049,6 +3072,7 @@ function BoqSheet({
           subtotal={subtotal}
           gst={gst}
           gstAmount={gstAmount}
+          originalTotal={taxable + gstAmount}
           discount={discount}
           grand={grand}
           byRoom={byRoom}
@@ -3307,6 +3331,7 @@ function BoqPrintView({
   subtotal,
   gst,
   gstAmount,
+  originalTotal,
   discount,
   grand,
   byRoom,
@@ -3440,7 +3465,10 @@ function BoqPrintView({
           )}
           <div className="flex justify-between border-t-2 border-[#0b1220] pt-2 text-[14px] font-bold text-[#0b1220]">
             <span>Grand total</span>
-            <span className="tabular-nums">{formatInr(grand)}</span>
+            <span className="flex flex-col items-end tabular-nums">
+              {Number(discount) > 0 && <del className="text-xs font-normal">{formatInr(originalTotal)}</del>}
+              {formatInr(grand)}
+            </span>
           </div>
         </div>
       </div>

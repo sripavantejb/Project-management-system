@@ -345,7 +345,7 @@ export function MoreMainScreen({ navigation }: Props) {
                 onPress={() => goMore(tabNav,'Reports')}
               />
             ) : null}
-            {caps.myWork ? (
+            {caps.liveBoard ? (
               <NavRow
                 icon="pulse-outline"
                 label="Live board"

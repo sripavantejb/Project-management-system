@@ -329,7 +329,7 @@ export function TaxInvoiceDocument({ invoice, tenant, printedAt }) {
       </div>
 
       <p className="mt-2 text-center text-[10px] font-semibold uppercase">
-        {invoice.jurisdiction || 'SUBJECT TO HYDERABAD JURISDICTION'}
+        {invoice.jurisdiction || 'Subject to applicable jurisdiction'}
       </p>
       <p className="mt-1 text-center text-[9px] text-neutral-600">
         This is a Computer Generated Invoice

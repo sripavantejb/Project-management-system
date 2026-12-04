@@ -90,17 +90,6 @@ const TYPES = {
   },
 }
 
-const POPUP_TYPES = new Set([
-  'task_assigned',
-  'task_moved',
-  'task',
-  'lead_assigned',
-  'mention',
-  'mail',
-  'approval_requested',
-  'approval_decided',
-  'deadline',
-])
 const SEEN_KEY = 'cubic-live-notif-seen'
 const RECENT_MS = 10 * 60 * 1000
 const AUTO_DISMISS_MS = 10_000
@@ -130,11 +119,7 @@ function formatDate(value) {
   }
 }
 
-/**
- * Soft top strip (Slack / Linear style) — never a blocking modal.
- * Sits under the work-status bar and does not freeze the page.
- */
-export function LiveNotificationCenter() {
+export function LiveNotificationCenter({ notifications }) {
   const user = useAuthStore((s) => s.user)
   const userId = user?.id || user?._id
   const navigate = useNavigate()
@@ -170,7 +155,7 @@ export function LiveNotificationCenter() {
       if (!payload) return
       const id = String(payload._id || crypto.randomUUID())
       if (seenIds.current.has(id)) return
-      if (payload.type && !POPUP_TYPES.has(payload.type)) return
+      if (payload.read || payload.cleared || payload.later) return
 
       seenIds.current.add(id)
       persistSeen(seenIds.current)
@@ -198,11 +183,14 @@ export function LiveNotificationCenter() {
         clearAuto(id)
         timers.current.set(
           id,
-          window.setTimeout(() => dismissOne(id), AUTO_DISMISS_MS),
+          window.setTimeout(() => {
+            timers.current.delete(id)
+            setAlerts((prev) => prev.filter((alert) => String(alert._id) !== id))
+          }, AUTO_DISMISS_MS),
         )
       }
     },
-    [qc, clearAuto, dismissOne],
+    [qc, clearAuto],
   )
 
   useEffect(() => {
@@ -236,45 +224,12 @@ export function LiveNotificationCenter() {
   }, [userId, enqueue, qc])
 
   useEffect(() => {
-    if (!userId) return undefined
-    let cancelled = false
-
-    const pull = async () => {
-      try {
-        const data = await api('/notifications')
-        if (cancelled) return
-        const now = Date.now()
-        const fresh = (data?.notifications || [])
-          .filter((n) => !n.read && POPUP_TYPES.has(n.type))
-          .filter((n) => {
-            const created = new Date(n.createdAt).getTime()
-            return Number.isFinite(created) && now - created < RECENT_MS
-          })
-          .sort(
-            (a, b) =>
-              new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-          )
-        for (const n of fresh) enqueue(n)
-      } catch {
-        /* ignore */
-      }
+    if (!userId || !notifications) return
+    const cutoff = Date.now() - RECENT_MS
+    for (const notification of [...notifications].reverse()) {
+      if (new Date(notification.createdAt).getTime() > cutoff) enqueue(notification)
     }
-
-    pull()
-    const id = window.setInterval(pull, 8000)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') pull()
-    }
-    window.addEventListener('focus', pull)
-    document.addEventListener('visibilitychange', onVisible)
-
-    return () => {
-      cancelled = true
-      window.clearInterval(id)
-      window.removeEventListener('focus', pull)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [userId, enqueue])
+  }, [userId, notifications, enqueue])
 
   const review = useCallback(
     (item) => {
@@ -314,7 +269,7 @@ export function LiveNotificationCenter() {
 
   return (
     <div
-      className="flex shrink-0 flex-col gap-1 border-b border-border/60 bg-canvas px-2 py-1.5 print:hidden sm:px-4"
+      className="pointer-events-none fixed inset-x-3 top-16 z-[100] flex flex-col gap-2 print:hidden sm:left-auto sm:right-5 sm:w-[26rem]"
       aria-live="polite"
     >
       <AnimatePresence initial={false}>
@@ -339,7 +294,7 @@ export function LiveNotificationCenter() {
               exit={{ opacity: 0, y: -6, height: 0, marginBottom: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'mx-auto flex w-full max-w-4xl items-center gap-2 rounded-xl border px-3 py-2 shadow-sm',
+                'pointer-events-auto flex w-full items-center gap-2 rounded-xl border bg-surface px-3 py-2 shadow-lg',
                 config.bar,
               )}
             >

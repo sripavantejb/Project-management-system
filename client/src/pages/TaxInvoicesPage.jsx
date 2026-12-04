@@ -18,7 +18,7 @@ import { cn } from '../lib/utils'
 
 const EMPTY_LINE = {
   description: '',
-  hsnSac: '998391',
+  hsnSac: '',
   gstRate: 18,
   qty: 1,
   unit: 'LS',
@@ -159,17 +159,16 @@ export function TaxInvoicesPage({ projectId = null } = {}) {
 
   const createBlank = useMutation({
     mutationFn: async () => {
-      // Use tenant-wide list length so project-scoped empty lists don't reuse CAPL-1
       const all = await api('/tax-invoices')
       const n = (all?.invoices?.length || 0) + 1
-      let invoiceNumber = `CAPL-${n}`
+      let invoiceNumber = `INV-${n}`
       const taken = new Set(
         (all?.invoices || []).map((inv) => String(inv.invoiceNumber)),
       )
       let i = n
       while (taken.has(invoiceNumber) && i < n + 100) {
         i += 1
-        invoiceNumber = `CAPL-${i}`
+        invoiceNumber = `INV-${i}`
       }
       return api('/tax-invoices', {
         method: 'POST',
@@ -186,6 +185,17 @@ export function TaxInvoicesPage({ projectId = null } = {}) {
       toast('Tax invoice created', { type: 'success' })
     },
     onError: (e) => toast(e.message, { type: 'error' }),
+  })
+
+  const duplicate = useMutation({
+    mutationFn: (id) => api(`/tax-invoices/${id}/duplicate`, { method: 'POST' }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['tax-invoices'] })
+      setSelectedId(String(res.invoice._id))
+      setDraft(null)
+      toast('Tax invoice copied as a draft', { type: 'success' })
+    },
+    onError: (error) => toast(error.message, { type: 'error' }),
   })
 
   const save = useMutation({
@@ -345,6 +355,14 @@ export function TaxInvoicesPage({ projectId = null } = {}) {
                   >
                     <Save className="h-3.5 w-3.5" />
                     Save
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={duplicate.isPending || save.isPending || String(draft._id) !== selectedId}
+                    onClick={() => duplicate.mutate(selectedId)}
+                  >
+                    Duplicate
                   </Button>
                   <Button size="sm" variant="secondary" onClick={printInvoice}>
                     <Printer className="h-3.5 w-3.5" />

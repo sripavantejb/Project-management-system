@@ -12,6 +12,13 @@ import {
   Expense,
 } from '../models/index.js'
 import { budgetByProjectId } from '../lib/projectBudget.js'
+import {
+  collectionRows,
+  collectionTotals,
+  receivedByProject,
+} from '../lib/collections.js'
+import { ClientReceipt } from '../models/ProcurementFinance.js'
+import { ClientInvoice } from '../models/ClientInvoice.js'
 
 const router = express.Router()
 
@@ -292,6 +299,16 @@ router.get(
       }
     })
 
+    const [receipts, paidInvoices] = await Promise.all([
+      ClientReceipt.find(tenantFilter(req, {})).select('projectId amount invoiceId').lean(),
+      ClientInvoice.find(tenantFilter(req, { status: 'paid' }))
+        .select('projectId grandTotal')
+        .lean(),
+    ])
+    const collections = collectionTotals(
+      collectionRows(projects, budgets, receivedByProject(receipts, paidInvoices)),
+    )
+
     const totalBudget = budgetRows.reduce((s, r) => s + r.budget, 0)
     const totalSpent = budgetRows.reduce((s, r) => s + r.spent, 0)
     const committedAmount = committedOrders.reduce(
@@ -367,6 +384,8 @@ router.get(
           budgetUtilization: utilization,
           totalBudget,
           totalSpent,
+          pendingReceivable: collections.pending,
+          collected: collections.received,
         },
         projectCounts,
         statusOverview,

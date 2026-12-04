@@ -396,7 +396,7 @@ router.get(
   '/live-board',
   requireAuth,
   asyncHandler(async (req, res) => {
-    if (['client', 'vendor'].includes(req.user.role)) {
+    if (!hasPermission(req.user, 'liveBoard', req.tenant)) {
       throw new AppError('Not allowed', 403)
     }
 
@@ -1032,8 +1032,8 @@ router.delete(
   asyncHandler(async (req, res) => {
     const task = await Task.findById(req.params.id)
     assertTenantDoc(task, req, 'Task')
-    if (!hasPermission(req.user, 'tasks.manage')) {
-      throw new AppError('You do not have permission to delete tasks', 403)
+    if (!['owner', 'admin'].includes(req.user.role) && !req.user.isPlatformAdmin) {
+      throw new AppError('Only admins can delete tasks', 403)
     }
     await task.deleteOne()
     res.json({ success: true })

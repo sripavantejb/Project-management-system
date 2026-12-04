@@ -74,7 +74,7 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
         ...(caps.leads
           ? [{ key: 'leads', label: 'New enquiries', icon: 'briefcase-outline' as const, onPress: () => goTab('More', 'Leads') }]
           : []),
-        ...(caps.myWork
+        ...(caps.liveBoard
           ? [{ key: 'live-board', label: 'Live board', icon: 'pulse-outline' as const, onPress: () => goTab('More', 'LiveBoard') }]
           : []),
         ...(caps.boq

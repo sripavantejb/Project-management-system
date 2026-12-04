@@ -179,6 +179,15 @@ const expenseSchema = new mongoose.Schema(
     },
     amount: { type: Number, required: true },
     category: { type: String, default: 'Materials' },
+    /** When the money actually left the studio. */
+    expenseDate: { type: Date, default: Date.now },
+    payee: { type: String, default: '' },
+    method: {
+      type: String,
+      enum: ['bank', 'upi', 'cash', 'cheque', 'card', 'other'],
+      default: 'bank',
+    },
+    reference: { type: String, default: '' },
     note: { type: String, default: '' },
     receiptUrl: { type: String, default: '' },
     status: {
@@ -226,6 +235,40 @@ const paymentSchema = new mongoose.Schema(
 )
 
 export const Payment = mongoose.model('Payment', paymentSchema)
+
+/**
+ * Money a client has actually paid against an approved quotation.
+ * Pending = approved contract − these receipts − paid tax invoices.
+ */
+const clientReceiptSchema = new mongoose.Schema(
+  {
+    tenantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Tenant',
+      index: true,
+    },
+    projectId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Project',
+      required: true,
+      index: true,
+    },
+    amount: { type: Number, required: true },
+    receivedAt: { type: Date, default: Date.now },
+    method: {
+      type: String,
+      enum: ['bank', 'upi', 'cash', 'cheque', 'card', 'other'],
+      default: 'bank',
+    },
+    reference: { type: String, default: '' },
+    note: { type: String, default: '' },
+    invoiceId: { type: mongoose.Schema.Types.ObjectId, ref: 'ClientInvoice' },
+    recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  },
+  { timestamps: true },
+)
+
+export const ClientReceipt = mongoose.model('ClientReceipt', clientReceiptSchema)
 
 const siteUpdateSchema = new mongoose.Schema(
   {

@@ -531,6 +531,31 @@ export function TaskDetailPanel({
           {saving && (
             <span className="text-[11px] text-secondary">Saving…</span>
           )}
+          {task && (['owner', 'admin'].includes(user?.role) || user?.isPlatformAdmin) && (
+            <button
+              type="button"
+              disabled={saving}
+              className="ml-auto text-red-600 disabled:opacity-50"
+              onClick={async () => {
+                if (!window.confirm('Delete this task?')) return
+                setSaving(true)
+                try {
+                  await api(`/tasks/${activeTaskId}`, { method: 'DELETE' })
+                  onClose?.()
+                  for (const key of ['tasks', 'home', 'active-timer']) {
+                    qc.invalidateQueries({ queryKey: [key] })
+                  }
+                  toast('Task deleted', { type: 'success' })
+                } catch (error) {
+                  toast(error.message, { type: 'error' })
+                } finally {
+                  setSaving(false)
+                }
+              }}
+            >
+              Delete task
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

@@ -21,11 +21,6 @@ function socketUrl() {
   const pageIsLocal =
     typeof window !== 'undefined' && isLocalHost(window.location.href)
 
-  // Hosted SPA (Vercel): never dial the developer's machine, even if env is wrong.
-  if (typeof window !== 'undefined' && !pageIsLocal) {
-    return null
-  }
-
   const raw = (import.meta.env.VITE_API_URL || '').trim()
   let url = null
   if (raw && /^https?:\/\//i.test(raw)) {
@@ -40,7 +35,7 @@ function socketUrl() {
   if (!url) return null
 
   // Production/preview must never dial the developer's machine.
-  if (!import.meta.env.DEV && isLocalHost(url)) return null
+  if ((!import.meta.env.DEV || !pageIsLocal) && isLocalHost(url)) return null
 
   // Socket.IO is unavailable on Vercel serverless API hosts.
   try {

@@ -23,6 +23,7 @@ export const ACCESS_TOGGLES: { key: string; label: string; group: string }[] = [
   { key: 'portfolio', label: 'Dashboard + Reports', group: 'Modules' },
   { key: 'impact', label: 'Impact Points', group: 'Modules' },
   { key: 'people', label: 'People directory', group: 'Company' },
+  { key: 'liveBoard', label: 'Live dashboard', group: 'Work' },
 ]
 
 const ACCESS_TOGGLE_KEYS = ACCESS_TOGGLES.map((item) => item.key)
@@ -39,10 +40,11 @@ export function defaultPermissionsForRole(role: Role): Record<string, boolean> {
       'tasks.manage': true,
       people: true,
       impact: true,
+      liveBoard: true,
     }
   }
   if (['project_manager', 'designer', 'site_supervisor'].includes(role)) {
-    return { impact: true }
+    return { impact: true, liveBoard: true }
   }
   return {}
 }
@@ -84,6 +86,7 @@ export interface Capabilities {
   impact: boolean
   projects: boolean
   myWork: boolean
+  liveBoard: boolean
   inbox: boolean
   settings: boolean
   platform: boolean
@@ -111,6 +114,7 @@ export function capabilitiesForUser(user: User | null): Capabilities {
       impact: false,
       projects: false,
       myWork: false,
+      liveBoard: false,
       inbox: false,
       settings: false,
       platform: false,
@@ -142,6 +146,7 @@ export function capabilitiesForUser(user: User | null): Capabilities {
     impact: !!permissions.impact,
     projects: true,
     myWork: !isClientOrVendor,
+    liveBoard: !isClientOrVendor && !!permissions.liveBoard,
     inbox: true,
     settings: true,
     platform: !!user.isPlatformAdmin,

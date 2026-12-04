@@ -218,10 +218,10 @@ export function CompanyAdminDashboard() {
                 Open revenue
               </Link>
               <Link
-                to="/projects"
+                to="/expenses/pending"
                 className="inline-flex items-center gap-2 rounded-full bg-surface-raised px-4 py-2.5 text-[13px] font-semibold text-primary"
               >
-                All projects
+                {formatInrCompact(kpis?.pendingReceivable || 0)} pending
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -302,11 +302,11 @@ export function CompanyAdminDashboard() {
               to="/boq"
             />
             <MetricTile
-              label="Committed"
-              value={formatInrCompact(budget?.committedAmount || 0)}
-              title={formatInr(budget?.committedAmount || 0)}
-              hint="Raised on purchase orders"
-              to="/procurement"
+              label="To collect"
+              value={formatInrCompact(kpis?.pendingReceivable || 0)}
+              title={formatInr(kpis?.pendingReceivable || 0)}
+              hint={`${formatInrCompact(kpis?.collected || 0)} already received`}
+              to="/expenses/pending"
             />
           </div>
           <StudioSpread

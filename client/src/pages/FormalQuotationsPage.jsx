@@ -248,6 +248,17 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
     onError: (e) => toast(e.message, { type: 'error' }),
   })
 
+  const duplicate = useMutation({
+    mutationFn: (id) => api(`/formal-quotations/${id}/duplicate`, { method: 'POST' }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['formal-quotations'] })
+      setSelectedId(String(res.quotation._id))
+      setDraft(null)
+      toast('Quotation copied as a draft', { type: 'success' })
+    },
+    onError: (error) => toast(error.message, { type: 'error' }),
+  })
+
   const save = useMutation({
     mutationFn: () =>
       api(`/formal-quotations/${selectedId}`, {
@@ -414,6 +425,14 @@ export function FormalQuotationsPage({ projectId = null } = {}) {
                   >
                     <Save className="h-3.5 w-3.5" />
                     Save
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={duplicate.isPending || save.isPending || String(draft._id) !== selectedId}
+                    onClick={() => duplicate.mutate(selectedId)}
+                  >
+                    Duplicate
                   </Button>
                   <Button size="sm" variant="secondary" onClick={printQuote}>
                     <Printer className="h-3.5 w-3.5" />

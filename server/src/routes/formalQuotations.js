@@ -366,6 +366,34 @@ router.post(
   }),
 )
 
+router.post(
+  '/formal-quotations/:id/duplicate',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const source = await FormalQuotation.findOne(
+      tenantFilter(req, { _id: req.params.id }),
+    ).lean()
+    if (!source) throw new AppError('Quotation not found', 404)
+    const { _id, __v, createdAt, updatedAt, ...details } = source
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const quotation = await FormalQuotation.create(withTenant(req, {
+          ...details,
+          quoteNumber: await nextQuoteNumber(req),
+          quoteDate: new Date(),
+          status: 'draft',
+          createdBy: req.user._id,
+        }))
+        return res.status(201).json({ success: true, quotation })
+      } catch (error) {
+        if (error.code !== 11000 || !error.keyPattern?.quoteNumber) throw error
+      }
+    }
+    throw new AppError('Could not assign a document number. Try again.', 409)
+  }),
+)
+
 router.patch(
   '/formal-quotations/:id',
   requireAuth,

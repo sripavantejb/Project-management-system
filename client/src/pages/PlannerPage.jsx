@@ -31,7 +31,7 @@ import {
   Clock,
   Trash2,
 } from 'lucide-react'
-import { api } from '../lib/api'
+import { api, useAuthStore } from '../lib/api'
 import { toast } from '../components/ui'
 import { TaskDetailPanel } from '../components/tasks/TaskDetailPanel'
 import { getGcalSession, fetchAllGoogleEvents } from '../lib/googleCalendar'
@@ -44,6 +44,8 @@ const SLOT_H_MOBILE = 48 // denser timeline on phones
 
 export function PlannerPage() {
   const qc = useQueryClient()
+  const user = useAuthStore((state) => state.user)
+  const canDelete = ['owner', 'admin'].includes(user?.role) || user?.isPlatformAdmin
   const [params, setParams] = useSearchParams()
   const filter = params.get('filter') || 'all'
   const [anchor, setAnchor] = useState(() => new Date())
@@ -537,7 +539,7 @@ export function PlannerPage() {
                     {fullWidth && ` – ${format(end, 'h:mm a')}`}
                   </p>
                 </div>
-                {!isMobile && (
+                {!isMobile && canDelete && (
                   <button
                     type="button"
                     title="Delete"
@@ -900,7 +902,7 @@ export function PlannerPage() {
                         className="group flex cursor-grab items-center gap-1 truncate rounded-md bg-[#7B68EE]/30 px-1.5 py-1 text-[11px] font-medium text-[#ddd6fe] active:cursor-grabbing"
                       >
                         <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                        <button
+                        {canDelete && <button
                           type="button"
                           title="Delete"
                           onClick={(e) => {
@@ -911,7 +913,7 @@ export function PlannerPage() {
                           className="shrink-0 rounded p-0.5 opacity-0 hover:bg-black/20 group-hover:opacity-100"
                         >
                           <Trash2 className="h-3 w-3" />
-                        </button>
+                        </button>}
                       </div>
                     ))}
                   </div>
