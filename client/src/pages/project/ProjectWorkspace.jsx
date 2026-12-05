@@ -16,6 +16,7 @@ import {
   MessageCircle,
   FileText,
   ScrollText,
+  UserRound,
 } from 'lucide-react'
 import { api, useAuthStore } from '../../lib/api'
 import { Button, Modal, Skeleton, toast } from '../../components/ui'
@@ -25,6 +26,7 @@ import { whatsappLink } from '../../lib/phone'
 import { clientProjectEmailDraft } from '../../lib/composeEmail'
 import { openComposeEmail } from '../../store/composeEmailStore'
 import { capabilitiesForUser } from '../../lib/roles'
+import { ClientDetailsModal } from './ClientDetailsModal'
 
 /** Only what an interior studio needs inside a project */
 const MAIN_TABS = [
@@ -71,6 +73,7 @@ export function ProjectWorkspace() {
   const location = useLocation()
   const qc = useQueryClient()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [clientOpen, setClientOpen] = useState(false)
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['project', id],
@@ -243,6 +246,14 @@ export function ProjectWorkspace() {
                   Client: {project.clientName}
                   {project.location ? ` · ${project.location}` : ''}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setClientOpen(true)}
+                  className="mt-2 inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[12px] font-semibold text-secondary hover:bg-black/[0.03] hover:text-primary"
+                >
+                  <UserRound className="h-3.5 w-3.5" />
+                  {canManageProject ? 'Edit client details' : 'Client details'}
+                </button>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
             {canManageProject && (
@@ -354,6 +365,15 @@ export function ProjectWorkspace() {
       </header>
 
       <Outlet context={{ project, stats: data?.stats }} />
+
+      {clientOpen && (
+        <ClientDetailsModal
+          project={project}
+          open={clientOpen}
+          canEdit={canManageProject}
+          onClose={() => setClientOpen(false)}
+        />
+      )}
 
       <Modal
         open={confirmDelete}
