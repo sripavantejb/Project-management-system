@@ -384,6 +384,7 @@ router.patch(
       'progress',
       'isDelayed',
       'members',
+      'brief',
     ]
     for (const key of allowed) {
       if (req.body[key] !== undefined) project[key] = req.body[key]

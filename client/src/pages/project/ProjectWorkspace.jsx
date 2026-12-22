@@ -28,6 +28,7 @@ import { openComposeEmail } from '../../store/composeEmailStore'
 import { capabilitiesForUser } from '../../lib/roles'
 import { ClientDetailsModal } from './ClientDetailsModal'
 import { MeetingNotes } from './MeetingNotes'
+import { ProjectBrief } from './ProjectBrief'
 
 /** Only what an interior studio needs inside a project */
 const MAIN_TABS = [
@@ -339,6 +340,7 @@ export function ProjectWorkspace() {
             </button>
               </div>
             </div>
+            <ProjectBrief key={id} project={project} canEdit={canManageProject} />
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-lg bg-[#efeeec] p-3">
                 <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#44474a]">

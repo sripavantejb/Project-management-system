@@ -88,6 +88,12 @@ const projectSchema = new mongoose.Schema(
     leadId: { type: mongoose.Schema.Types.ObjectId, ref: 'Lead' },
     isDelayed: { type: Boolean, default: false },
     meetingNotes: { type: [meetingNoteSchema], default: [] },
+    /** Shown under the project name: why, what to do, what to ignore. */
+    brief: {
+      why: { type: String, default: '', trim: true, maxlength: 1000 },
+      todo: { type: String, default: '', trim: true, maxlength: 1000 },
+      ignore: { type: String, default: '', trim: true, maxlength: 1000 },
+    },
   },
   { timestamps: true },
 )
