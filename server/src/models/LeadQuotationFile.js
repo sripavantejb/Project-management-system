@@ -31,6 +31,10 @@ const leadSchema = new mongoose.Schema(
       default: 'new_enquiry',
     },
     nextFollowUp: Date,
+    /** Set when moved to Dead, cleared on restore. Drives the History tab. */
+    deadAt: Date,
+    deadBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    stageBeforeDead: { type: String, default: '' },
     notes: { type: String, default: '' },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     convertedProjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },

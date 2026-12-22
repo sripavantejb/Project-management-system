@@ -11,6 +11,7 @@ import {
   Paperclip,
   Phone,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
   UserPlus,
@@ -68,6 +69,15 @@ const SOURCES = [
   'Other',
 ]
 
+function restoreStageOf(lead) {
+  return lead.stageBeforeDead || 'new_enquiry'
+}
+
+/** Older dead enquiries have no deadAt, so fall back to the last update. */
+function deadDateOf(lead) {
+  return lead.deadAt || lead.updatedAt
+}
+
 function ownerIdOf(lead) {
   if (!lead?.owner) return ''
   return String(lead.owner._id || lead.owner)
@@ -107,6 +117,7 @@ export function LeadsPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
+  const [view, setView] = useState('pipeline')
   const [deleteTarget, setDeleteTarget] = useState(null)
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -178,7 +189,9 @@ export function LeadsPage() {
 
   const stats = useMemo(() => {
     const active = leads.filter((l) => !CLOSED_STAGES.includes(l.stage))
-    const unassigned = leads.filter((l) => !ownerIdOf(l))
+    const unassigned = leads.filter(
+      (l) => !ownerIdOf(l) && normalizeStage(l.stage) !== 'dead',
+    )
     const pipelineValue = active.reduce(
       (s, l) => s + (Number(l.estimatedValue) || 0),
       0,
@@ -216,6 +229,32 @@ export function LeadsPage() {
       return hay.includes(needle)
     })
   }, [leads, filter, search, meId])
+
+  const isDead = (lead) => normalizeStage(lead.stage) === 'dead'
+  const history = leads
+    .filter((l) => isDead(l))
+    .sort((a, b) => new Date(deadDateOf(b)) - new Date(deadDateOf(a)))
+  const needle = search.trim().toLowerCase()
+  const historyShown = history.filter((l) =>
+    [l.clientName, l.contactName, l.email, l.phone, l.source, l.notes, l.owner?.name]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(needle),
+  )
+
+  function restoreLead(lead) {
+    const stage = restoreStageOf(lead)
+    patch.mutate(
+      { id: lead._id, body: { stage } },
+      {
+        onSuccess: () => {
+          qc.invalidateQueries({ queryKey: ['home'] })
+          toast(`Restored to ${stageLabel(stage)}`, { type: 'success' })
+        },
+      },
+    )
+  }
 
   function assignLead(lead, owner) {
     const next = owner || null
@@ -270,25 +309,54 @@ export function LeadsPage() {
     >
       <PageToolbar
         left={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className={PILL_TRACK} role="tablist">
+              {[
+                { key: 'pipeline', label: 'Pipeline' },
+                { key: 'history', label: 'History' },
+              ].map((v) => (
+                <button
+                  key={v.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === v.key}
+                  onClick={() => setView(v.key)}
+                  className={cn(
+                    'rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                    view === v.key ? PILL_ACTIVE : PILL_IDLE,
+                  )}
+                >
+                  {v.label}
+                  {v.key === 'history' && history.length > 0 ? (
+                    <span className="ml-1.5 rounded-md bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-500">
+                      {history.length}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            {view === 'pipeline' && (
           <div className={PILL_TRACK}>
-            {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  'rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
-                  filter === f.key ? PILL_ACTIVE : PILL_IDLE,
-                )}
-              >
-                {f.label}
-                {f.key === 'unassigned' && stats.unassigned > 0 ? (
-                  <span className="ml-1.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                    {stats.unassigned}
-                  </span>
-                ) : null}
-              </button>
-            ))}
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilter(f.key)}
+                  className={cn(
+                    'rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                    filter === f.key ? PILL_ACTIVE : PILL_IDLE,
+                  )}
+                >
+                  {f.label}
+                  {f.key === 'unassigned' && stats.unassigned > 0 ? (
+                    <span className="ml-1.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                      {stats.unassigned}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            )}
           </div>
         }
         right={
@@ -327,7 +395,15 @@ export function LeadsPage() {
         />
       </section>
 
-      {filtered.length === 0 ? (
+      {view === 'history' ? (
+        <HistoryList
+          leads={historyShown}
+          total={history.length}
+          busy={patch.isPending}
+          onOpen={setSelected}
+          onRestore={restoreLead}
+        />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Building2}
           title={leads.length === 0 ? 'No enquiries yet' : 'Nothing matches'}
@@ -341,7 +417,7 @@ export function LeadsPage() {
         />
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-2">
-          {PIPELINE.map((stage) => {
+          {PIPELINE.filter((s) => s !== 'dead').map((stage) => {
             const column = filtered.filter(
               (l) => normalizeStage(l.stage) === stage,
             )
@@ -374,10 +450,18 @@ export function LeadsPage() {
                         onOpen={() => setSelected(lead)}
                         onAssign={(owner) => assignLead(lead, owner)}
                         onStage={(nextStage) =>
-                          patch.mutate({
-                            id: lead._id,
-                            body: { stage: nextStage },
-                          })
+                          patch.mutate(
+                            { id: lead._id, body: { stage: nextStage } },
+                            {
+                              onSuccess: () => {
+                                if (nextStage === 'dead') {
+                                  toast('Moved to History — you can restore it anytime', {
+                                    type: 'success',
+                                  })
+                                }
+                              },
+                            },
+                          )
                         }
                         onHot={() => convert.mutate(lead._id)}
                       />
@@ -665,7 +749,11 @@ function EnquiryDetail({
           Move to stage
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {PIPELINE.filter((s) => s !== normalizeStage(lead.stage)).map((s) => (
+          {PIPELINE.filter(
+            (s) =>
+              s !== normalizeStage(lead.stage) &&
+              !(s === 'hot' && normalizeStage(lead.stage) === 'dead'),
+          ).map((s) => (
             <button
               key={s}
               type="button"
@@ -703,7 +791,21 @@ function EnquiryDetail({
         </div>
       </div>
 
-      {normalizeStage(lead.stage) !== 'dead' && (
+      {normalizeStage(lead.stage) === 'dead' ? (
+        <Button
+          className="w-full"
+          loading={patch.isPending}
+          onClick={() =>
+            patch.mutate(
+              { id: lead._id, body: { stage: restoreStageOf(lead) } },
+              { onSuccess: (res) => onSaved(res.lead) },
+            )
+          }
+        >
+          <RotateCcw className="h-4 w-4" />
+          Restore to {stageLabel(restoreStageOf(lead))}
+        </Button>
+      ) : (
         <Button
           className="w-full"
           loading={convert.isPending}
@@ -726,6 +828,58 @@ function EnquiryDetail({
         </button>
       )}
     </div>
+  )
+}
+
+function HistoryList({ leads, total, busy, onOpen, onRestore }) {
+  if (leads.length === 0) {
+    return (
+      <EmptyState
+        icon={Building2}
+        title={total === 0 ? 'No history yet' : 'Nothing matches'}
+        description={
+          total === 0
+            ? 'Enquiries you mark Dead are kept here so you can restore them.'
+            : 'Try another search.'
+        }
+      />
+    )
+  }
+  return (
+    <ul className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-surface">
+      {leads.map((lead) => (
+        <li key={lead._id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => onOpen(lead)}
+            className="min-w-0 flex-1 basis-56 text-left"
+          >
+            <p className="truncate text-[13px] font-semibold text-primary">
+              {lead.clientName}
+            </p>
+            <p className="truncate text-[11px] text-secondary">
+              {[lead.contactName || lead.source, lead.phone, lead.owner?.name]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </button>
+          <p className="w-52 text-[11px] text-secondary">
+            Dead on {formatShortDate(deadDateOf(lead))}
+            {lead.deadBy?.name ? ` by ${lead.deadBy.name}` : ''}
+            {lead.stageBeforeDead ? (
+              <span className="block">Was in {stageLabel(lead.stageBeforeDead)}</span>
+            ) : null}
+          </p>
+          <p className="w-28 text-right text-[12px] font-semibold tabular-nums text-primary">
+            {formatInr(lead.estimatedValue)}
+          </p>
+          <Button variant="secondary" disabled={busy} onClick={() => onRestore(lead)}>
+            <RotateCcw className="h-4 w-4" />
+            Restore
+          </Button>
+        </li>
+      ))}
+    </ul>
   )
 }
 

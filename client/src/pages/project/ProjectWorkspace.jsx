@@ -19,7 +19,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { api, useAuthStore } from '../../lib/api'
-import { Button, Modal, Skeleton, toast } from '../../components/ui'
+import { Button, Drawer, Modal, Skeleton, toast } from '../../components/ui'
 import { cn } from '../../lib/utils'
 import { formatInr, stageLabel } from '../../lib/format'
 import { whatsappLink } from '../../lib/phone'
@@ -27,6 +27,7 @@ import { clientProjectEmailDraft } from '../../lib/composeEmail'
 import { openComposeEmail } from '../../store/composeEmailStore'
 import { capabilitiesForUser } from '../../lib/roles'
 import { ClientDetailsModal } from './ClientDetailsModal'
+import { MeetingNotes } from './MeetingNotes'
 
 /** Only what an interior studio needs inside a project */
 const MAIN_TABS = [
@@ -74,6 +75,7 @@ export function ProjectWorkspace() {
   const qc = useQueryClient()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [clientOpen, setClientOpen] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['project', id],
@@ -239,9 +241,24 @@ export function ProjectWorkspace() {
             </div>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="truncate text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1a1c1b]">
-                  {project.name}
-                </h1>
+                <div className="flex min-w-0 items-center gap-3">
+                  <h1 className="truncate text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1a1c1b]">
+                    {project.name}
+                  </h1>
+                  {caps.projectTabs.overview && (
+                    <button
+                      type="button"
+                      onClick={() => setNotesOpen(true)}
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#f0d58c] bg-[#fef3c7] pl-3 pr-1.5 text-[12px] font-semibold text-[#92400e] shadow-sm transition hover:bg-[#fde9a8]"
+                    >
+                      <StickyNote className="h-3.5 w-3.5" />
+                      Notes
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold tabular-nums">
+                        {project.meetingNotes?.length || 0}
+                      </span>
+                    </button>
+                  )}
+                </div>
                 <p className="mt-1 text-[13px] text-[#44474a]">
                   Client: {project.clientName}
                   {project.location ? ` · ${project.location}` : ''}
@@ -374,6 +391,10 @@ export function ProjectWorkspace() {
           onClose={() => setClientOpen(false)}
         />
       )}
+
+      <Drawer open={notesOpen} onClose={() => setNotesOpen(false)} title="Project notes">
+        <MeetingNotes key={id} projectId={id} project={project} user={user} />
+      </Drawer>
 
       <Modal
         open={confirmDelete}

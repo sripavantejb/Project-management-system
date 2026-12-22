@@ -316,6 +316,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const leads = await Lead.find(tenantFilter(req, {}))
       .populate('owner', 'name avatar role title')
+      .populate('deadBy', 'name')
       .sort({ updatedAt: -1 })
     res.json({ success: true, leads })
   }),
@@ -364,9 +365,20 @@ router.patch(
 
     const prevOwner = lead.owner ? String(lead.owner) : ''
     const updates = sanitizeLeadPayload(req.body, { partial: true })
+    const prevStage = normalizeLeadStage(lead.stage)
     Object.assign(lead, updates)
+    if (updates.stage === 'dead' && prevStage !== 'dead') {
+      lead.deadAt = new Date()
+      lead.deadBy = req.user._id
+      lead.stageBeforeDead = prevStage
+    } else if (updates.stage && updates.stage !== 'dead' && prevStage === 'dead') {
+      lead.deadAt = undefined
+      lead.deadBy = undefined
+      lead.stageBeforeDead = ''
+    }
     await lead.save()
     await lead.populate('owner', 'name avatar role title')
+    await lead.populate('deadBy', 'name')
 
     const nextOwner = lead.owner?._id
       ? String(lead.owner._id)
